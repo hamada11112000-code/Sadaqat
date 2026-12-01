@@ -3,6 +3,7 @@ package com.sadaqat.app.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -115,7 +116,9 @@ fun ColorPicker(selected: Int, onSelect: (Int) -> Unit) {
         Text("لون المتبرع", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(8.dp))
         Row(
-            modifier = Modifier.fillMaxWidth().horizontalScrollRow(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             DonorColors.forEachIndexed { i, c ->
@@ -137,8 +140,3 @@ fun ColorPicker(selected: Int, onSelect: (Int) -> Unit) {
         }
     }
 }
-
-// امتداد صغير لتفعيل التمرير الأفقي
-@Composable
-private fun Modifier.horizontalScrollRow(): Modifier =
-    this.then(androidx.compose.foundation.horizontalScroll(rememberScrollState()))
