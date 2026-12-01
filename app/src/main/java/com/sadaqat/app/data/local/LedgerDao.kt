@@ -15,6 +15,7 @@ interface LedgerDao {
     @Query(
         """
         SELECT 'donation' AS type,
+               id AS refId,
                'تبرع' AS title,
                amount AS amount,
                date AS date,
@@ -23,6 +24,7 @@ interface LedgerDao {
         WHERE donorId = :donorId
         UNION ALL
         SELECT 'expense' AS type,
+               e.id AS refId,
                e.title AS title,
                s.amount AS amount,
                e.date AS date,

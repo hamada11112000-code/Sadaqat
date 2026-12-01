@@ -26,6 +26,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -42,15 +43,32 @@ import com.sadaqat.app.ui.components.DonorAvatar
 import com.sadaqat.app.ui.components.SadaqatTopBar
 import com.sadaqat.app.ui.theme.DonorColors
 
+/**
+ * شاشة إضافة أو تعديل متبرع.
+ * @param editId معرّف المتبرع للتعديل، أو 0 للإضافة.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AddDonorScreen(vm: AppViewModel, nav: NavController) {
+fun AddDonorScreen(vm: AppViewModel, nav: NavController, editId: Long = 0L) {
+    val isEdit = editId != 0L
     var name by remember { mutableStateOf("") }
     var notes by remember { mutableStateOf("") }
     var colorIndex by remember { mutableIntStateOf(0) }
+    var loaded by remember { mutableStateOf(!isEdit) }
+
+    LaunchedEffect(editId) {
+        if (isEdit) {
+            vm.getDonorOnce(editId)?.let {
+                name = it.name
+                notes = it.notes
+                colorIndex = it.colorIndex
+            }
+            loaded = true
+        }
+    }
 
     Scaffold(
-        topBar = { SadaqatTopBar("متبرع جديد", onBack = { nav.popBackStack() }) }
+        topBar = { SadaqatTopBar(if (isEdit) "تعديل متبرع" else "متبرع جديد", onBack = { nav.popBackStack() }) }
     ) { padding ->
         Column(
             modifier = Modifier
@@ -59,7 +77,6 @@ fun AddDonorScreen(vm: AppViewModel, nav: NavController) {
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // معاينة
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 DonorAvatar(name.ifBlank { "؟" }, DonorColors[colorIndex], 64)
                 Column {
@@ -69,7 +86,11 @@ fun AddDonorScreen(vm: AppViewModel, nav: NavController) {
                         color = if (name.isBlank()) MaterialTheme.colorScheme.onSurfaceVariant
                         else MaterialTheme.colorScheme.onSurface
                     )
-                    Text("سيُضاف برصيد مبدئي صفر", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        if (isEdit) "تعديل بيانات المتبرع" else "سيُضاف برصيد مبدئي صفر",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
 
@@ -95,16 +116,20 @@ fun AddDonorScreen(vm: AppViewModel, nav: NavController) {
             Button(
                 onClick = {
                     if (name.isNotBlank()) {
-                        vm.addDonor(name, notes, colorIndex)
+                        if (isEdit) {
+                            vm.getDonorOnceThenUpdate(editId, name.trim(), notes.trim(), colorIndex)
+                        } else {
+                            vm.addDonor(name, notes, colorIndex)
+                        }
                         nav.popBackStack()
                     }
                 },
-                enabled = name.isNotBlank(),
+                enabled = name.isNotBlank() && loaded,
                 modifier = Modifier.fillMaxWidth().height(52.dp)
             ) {
                 Icon(Icons.Filled.Check, null)
                 Spacer(Modifier.size(8.dp))
-                Text("حفظ المتبرع")
+                Text(if (isEdit) "حفظ التعديلات" else "حفظ المتبرع")
             }
         }
     }

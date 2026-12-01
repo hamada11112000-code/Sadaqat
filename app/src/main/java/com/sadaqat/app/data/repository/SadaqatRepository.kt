@@ -29,6 +29,7 @@ class SadaqatRepository(private val db: SadaqatDatabase) {
     // ---- التبرعات ----
     suspend fun addDonation(donation: Donation) = donationDao.insert(donation)
     suspend fun deleteDonation(donation: Donation) = donationDao.delete(donation)
+    suspend fun deleteDonationById(id: Long) = donationDao.deleteById(id)
     fun donationsForDonor(id: Long) = donationDao.getForDonor(id)
 
     // ---- المصروفات ----

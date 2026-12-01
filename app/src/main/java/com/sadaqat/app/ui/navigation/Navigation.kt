@@ -17,6 +17,10 @@ sealed class Screen(val route: String) {
     data object AddDonor : Screen("add_donor")
     data object AddExpense : Screen("add_expense")
 
+    data object EditDonor : Screen("edit_donor/{id}") {
+        fun create(id: Long) = "edit_donor/$id"
+    }
+
     data object DonorDetail : Screen("donor/{id}") {
         fun create(id: Long) = "donor/$id"
     }

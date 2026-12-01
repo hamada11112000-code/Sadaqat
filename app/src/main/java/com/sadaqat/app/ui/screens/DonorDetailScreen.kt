@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -73,6 +74,9 @@ fun DonorDetailScreen(vm: AppViewModel, nav: NavController, donorId: Long) {
                 title = dwb?.donor?.name ?: "كشف الحساب",
                 onBack = { nav.popBackStack() },
                 actions = {
+                    IconButton(onClick = { nav.navigate(Screen.EditDonor.create(donorId)) }) {
+                        Icon(Icons.Filled.Edit, "تعديل", tint = MaterialTheme.colorScheme.onSurface)
+                    }
                     IconButton(onClick = { showDelete = true }) {
                         Icon(Icons.Filled.Delete, "حذف", tint = MaterialTheme.colorScheme.error)
                     }
@@ -137,7 +141,9 @@ fun DonorDetailScreen(vm: AppViewModel, nav: NavController, donorId: Long) {
                     )
                 }
             } else {
-                items(ledger) { entry -> LedgerRow(entry) }
+                items(ledger) { entry ->
+                    LedgerRow(entry, onDeleteDonation = { vm.deleteDonationById(entry.refId) })
+                }
             }
 
             item { Spacer(Modifier.height(72.dp)) }
@@ -202,9 +208,11 @@ private fun LedgerHeaderCard(
 }
 
 @Composable
-private fun LedgerRow(entry: LedgerEntry) {
+private fun LedgerRow(entry: LedgerEntry, onDeleteDonation: () -> Unit) {
     val isDonation = entry.type == "donation"
     val color = if (isDonation) PositiveGreen else NegativeRed
+    var showDelete by remember { mutableStateOf(false) }
+
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surface,
@@ -241,6 +249,26 @@ private fun LedgerRow(entry: LedgerEntry) {
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold
             )
+            // حذف تبرع مفرد فقط (المصروف يُحذف من شاشة المصروفات لأنه يخص عدّة أشخاص)
+            if (isDonation) {
+                IconButton(onClick = { showDelete = true }) {
+                    Icon(Icons.Filled.Delete, "حذف التبرع", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                }
+            }
         }
+    }
+
+    if (showDelete) {
+        AlertDialog(
+            onDismissRequest = { showDelete = false },
+            title = { Text("حذف التبرع") },
+            text = { Text("سيُحذف هذا التبرع بقيمة ${formatMoney(entry.amount)} من كشف الحساب.") },
+            confirmButton = {
+                TextButton(onClick = { onDeleteDonation(); showDelete = false }) {
+                    Text("حذف", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { TextButton(onClick = { showDelete = false }) { Text("إلغاء") } }
+        )
     }
 }

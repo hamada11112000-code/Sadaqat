@@ -19,14 +19,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -61,6 +64,14 @@ fun ExpensesScreen(vm: AppViewModel, nav: NavController) {
     val donors by vm.donorsWithBalance.collectAsState()
     val donorMap = donors.associate { it.donor.id to it.donor }
 
+    var query by remember { mutableStateOf("") }
+    val shown = remember(expenses, query) {
+        val q = query.trim()
+        if (q.isEmpty()) expenses
+        else expenses.filter { it.title.contains(q, true) || it.notes.contains(q, true) }
+    }
+    val totalShown = shown.sumOf { it.amount }
+
     Scaffold(
         topBar = { SadaqatTopBar("المصروفات") },
         floatingActionButton = {
@@ -80,15 +91,52 @@ fun ExpensesScreen(vm: AppViewModel, nav: NavController) {
                 )
             }
         } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                items(expenses, key = { it.id }) { e ->
-                    ExpenseCard(vm, e, donorMap)
+            Column(Modifier.fillMaxSize().padding(padding)) {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    placeholder = { Text("ابحث في بنود الصرف") },
+                    leadingIcon = { Icon(Icons.Filled.Search, null) },
+                    trailingIcon = {
+                        if (query.isNotEmpty()) {
+                            IconButton(onClick = { query = "" }) { Icon(Icons.Filled.Clear, "مسح") }
+                        }
+                    },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+                )
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth().padding(16.dp, 0.dp, 16.dp, 8.dp)
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text("${shown.size} عملية", style = MaterialTheme.typography.labelLarge)
+                        Text("الإجمالي: ${formatMoney(totalShown)}", style = MaterialTheme.typography.labelLarge, color = NegativeRed)
+                    }
                 }
-                item { Spacer(Modifier.height(72.dp)) }
+                if (shown.isEmpty()) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        EmptyState(
+                            icon = Icons.Filled.Search,
+                            title = "لا نتائج",
+                            subtitle = "جرّب كلمة بحث أخرى"
+                        )
+                    }
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 90.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        items(shown, key = { it.id }) { e ->
+                            ExpenseCard(vm, e, donorMap)
+                        }
+                    }
+                }
             }
         }
     }

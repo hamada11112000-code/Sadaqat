@@ -133,6 +133,13 @@ private fun MainScaffold(vm: AppViewModel) {
             composable(Screen.Settings.route) { SettingsScreen(vm, navController) }
             composable(Screen.AddDonor.route) { AddDonorScreen(vm, navController) }
             composable(Screen.AddExpense.route) { AddExpenseScreen(vm, navController) }
+            composable(
+                Screen.EditDonor.route,
+                arguments = listOf(navArgument("id") { type = NavType.LongType })
+            ) {
+                val id = it.arguments?.getLong("id") ?: 0L
+                AddDonorScreen(vm, navController, id)
+            }
 
             composable(
                 Screen.DonorDetail.route,

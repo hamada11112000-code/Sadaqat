@@ -58,10 +58,18 @@ class AppViewModel(
     }
 
     fun updateDonor(donor: Donor) = viewModelScope.launch { repo.updateDonor(donor) }
+    fun getDonorOnceThenUpdate(id: Long, name: String, notes: String, colorIndex: Int) =
+        viewModelScope.launch {
+            repo.getDonorOnce(id)?.let {
+                repo.updateDonor(it.copy(name = name, notes = notes, colorIndex = colorIndex))
+            }
+        }
     fun deleteDonor(donor: Donor) = viewModelScope.launch { repo.deleteDonor(donor) }
+    fun deleteDonationById(id: Long) = viewModelScope.launch { repo.deleteDonationById(id) }
 
     fun donorWithBalance(id: Long) = repo.donorWithBalance(id)
     fun ledgerForDonor(id: Long) = repo.ledgerForDonor(id)
+    suspend fun getDonorOnce(id: Long) = repo.getDonorOnce(id)
 
     // ---- التبرعات ----
     fun addDonation(donorId: Long, amount: Double, notes: String, date: Long) =

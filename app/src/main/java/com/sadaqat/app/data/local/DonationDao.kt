@@ -16,6 +16,9 @@ interface DonationDao {
     @Delete
     suspend fun delete(donation: Donation)
 
+    @Query("DELETE FROM donations WHERE id = :id")
+    suspend fun deleteById(id: Long)
+
     @Query("SELECT * FROM donations WHERE donorId = :donorId ORDER BY date DESC")
     fun getForDonor(donorId: Long): Flow<List<Donation>>
 

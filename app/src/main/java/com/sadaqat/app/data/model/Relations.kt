@@ -14,6 +14,7 @@ data class DonorWithBalance(
 /** عنصر في كشف حساب المتبرع: إمّا تبرع (+) أو مشاركة في مصروف (−). */
 data class LedgerEntry(
     val type: String,          // "donation" أو "expense"
+    val refId: Long,           // معرّف التبرع أو المصروف المصدر
     val title: String,         // وصف التبرع أو عنوان المصروف
     val amount: Double,        // موجب للتبرع، نفس القيمة للمشاركة
     val date: Long,
