@@ -86,6 +86,11 @@ fun ReportsScreen(vm: AppViewModel, nav: NavController) {
                 }
             }
 
+            // الرسم البياني
+            if (monthly.isNotEmpty()) {
+                item { MonthlyBarChart(monthly, gradient) }
+            }
+
             item {
                 Text("الكشف الشهري", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 4.dp))
             }
@@ -101,6 +106,61 @@ fun ReportsScreen(vm: AppViewModel, nav: NavController) {
             } else {
                 items(monthly) { m ->
                     MonthRow(m) { nav.navigate(Screen.MonthDetail.create(m.year, m.month)) }
+                }
+            }
+        }
+    }
+}
+
+/** رسم بياني لآخر 6 أشهر صرفاً. */
+@Composable
+private fun MonthlyBarChart(monthly: List<MonthlyTotal>, gradient: List<Color>) {
+    // آخر 6 أشهر بترتيب زمني (الأقدم يساراً)
+    val data = monthly.take(6).reversed()
+    val maxVal = (data.maxOfOrNull { it.total } ?: 0.0).coerceAtLeast(1.0)
+    val chartHeight = 130.dp
+
+    Surface(
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surface,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Text("الصرف الشهري (آخر ٦ أشهر)", style = MaterialTheme.typography.titleSmall)
+            Spacer(Modifier.height(16.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                data.forEach { m ->
+                    val frac = (m.total / maxVal).toFloat().coerceIn(0.04f, 1f)
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Bottom
+                    ) {
+                        Text(
+                            formatMoney(m.total, false),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(chartHeight * frac)
+                                .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
+                                .background(Brush.verticalGradient(gradient.reversed()))
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            monthName(m.month).take(4),
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1
+                        )
+                    }
                 }
             }
         }

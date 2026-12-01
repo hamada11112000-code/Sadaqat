@@ -73,6 +73,9 @@ dependencies {
     // Security (encrypted PIN)
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
 
+    // DocumentFile (نسخ احتياطي تلقائي لمجلد مختار)
+    implementation("androidx.documentfile:documentfile:1.0.1")
+
     debugImplementation("androidx.compose.ui:ui-tooling")
     implementation("androidx.compose.ui:ui-tooling-preview")
 }

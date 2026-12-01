@@ -78,6 +78,9 @@ private fun AppRoot(vm: AppViewModel) {
     val lockEnabled by vm.lockEnabled.collectAsState()
     var unlocked by remember { mutableStateOf(false) }
 
+    // نسخة احتياطية تلقائية عند فتح التطبيق (إن كانت مفعّلة)
+    androidx.compose.runtime.LaunchedEffect(Unit) { vm.triggerAutoBackup() }
+
     // لو القفل مفعّل ولسه ما اتفتحش -> شاشة القفل
     if (lockEnabled && !unlocked) {
         LockScreen(vm = vm, onUnlocked = { unlocked = true })
@@ -154,6 +157,17 @@ private fun MainScaffold(vm: AppViewModel) {
             ) {
                 val id = it.arguments?.getLong("id") ?: 0L
                 AddDonationScreen(vm, navController, id)
+            }
+            composable(
+                Screen.EditDonation.route,
+                arguments = listOf(
+                    navArgument("donorId") { type = NavType.LongType },
+                    navArgument("donationId") { type = NavType.LongType }
+                )
+            ) {
+                val donorId = it.arguments?.getLong("donorId") ?: 0L
+                val donationId = it.arguments?.getLong("donationId") ?: 0L
+                AddDonationScreen(vm, navController, donorId, donationId)
             }
             composable(
                 Screen.MonthDetail.route,

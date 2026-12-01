@@ -27,6 +27,9 @@ sealed class Screen(val route: String) {
     data object AddDonation : Screen("add_donation/{id}") {
         fun create(id: Long) = "add_donation/$id"
     }
+    data object EditDonation : Screen("edit_donation/{donorId}/{donationId}") {
+        fun create(donorId: Long, donationId: Long) = "edit_donation/$donorId/$donationId"
+    }
     data object MonthDetail : Screen("month/{year}/{month}") {
         fun create(year: Int, month: Int) = "month/$year/$month"
     }

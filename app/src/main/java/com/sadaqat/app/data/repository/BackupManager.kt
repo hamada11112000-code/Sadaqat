@@ -94,6 +94,26 @@ class BackupManager(
         root.toString(2)
     }
 
+    /**
+     * يكتب نسخة احتياطية تلقائية إلى مجلد اختاره المستخدم (إذن دائم).
+     * يستبدل الملف السابق بنفس الاسم ليبقى هناك ملف واحد محدَّث.
+     */
+    suspend fun writeAutoBackupToTree(treeUriString: String): Boolean = withContext(Dispatchers.IO) {
+        runCatching {
+            val treeUri = Uri.parse(treeUriString)
+            val dir = androidx.documentfile.provider.DocumentFile.fromTreeUri(context, treeUri)
+                ?: return@runCatching false
+            val name = "sadaqat_auto_backup.json"
+            dir.findFile(name)?.delete()
+            val file = dir.createFile("application/json", name) ?: return@runCatching false
+            val json = exportToJson()
+            context.contentResolver.openOutputStream(file.uri)?.use { out ->
+                out.write(json.toByteArray(Charsets.UTF_8))
+            }
+            true
+        }.getOrDefault(false)
+    }
+
     /** يكتب النسخة الاحتياطية إلى ملف اختاره المستخدم. */
     suspend fun exportToUri(uri: Uri): Boolean = withContext(Dispatchers.IO) {
         runCatching {

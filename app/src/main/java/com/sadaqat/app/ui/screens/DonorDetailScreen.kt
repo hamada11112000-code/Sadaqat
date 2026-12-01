@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -43,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -52,6 +54,8 @@ import com.sadaqat.app.ui.AppViewModel
 import com.sadaqat.app.ui.components.DonorAvatar
 import com.sadaqat.app.ui.components.SadaqatTopBar
 import com.sadaqat.app.ui.navigation.Screen
+import com.sadaqat.app.util.PdfExporter
+import com.sadaqat.app.util.sharePdf
 import com.sadaqat.app.ui.theme.NegativeRed
 import com.sadaqat.app.ui.theme.PositiveGreen
 import com.sadaqat.app.ui.theme.donorColor
@@ -64,6 +68,7 @@ fun DonorDetailScreen(vm: AppViewModel, nav: NavController, donorId: Long) {
     val donorState by vm.donorWithBalance(donorId).collectAsState(initial = null)
     val ledger by vm.ledgerForDonor(donorId).collectAsState(initial = emptyList())
     var showDelete by remember { mutableStateOf(false) }
+    val context = LocalContext.current
 
     val dwb = donorState
     val color = if (dwb != null) donorColor(dwb.donor.colorIndex) else MaterialTheme.colorScheme.primary
@@ -74,6 +79,17 @@ fun DonorDetailScreen(vm: AppViewModel, nav: NavController, donorId: Long) {
                 title = dwb?.donor?.name ?: "كشف الحساب",
                 onBack = { nav.popBackStack() },
                 actions = {
+                    IconButton(onClick = {
+                        val d = dwb
+                        if (d != null) {
+                            val file = PdfExporter.exportDonorStatement(
+                                context, d.donor.name, d.totalDonated, d.totalSpent, d.balance, ledger
+                            )
+                            sharePdf(context, file, "كشف حساب ${d.donor.name}")
+                        }
+                    }) {
+                        Icon(Icons.Filled.Share, "مشاركة PDF", tint = MaterialTheme.colorScheme.onSurface)
+                    }
                     IconButton(onClick = { nav.navigate(Screen.EditDonor.create(donorId)) }) {
                         Icon(Icons.Filled.Edit, "تعديل", tint = MaterialTheme.colorScheme.onSurface)
                     }
@@ -142,7 +158,11 @@ fun DonorDetailScreen(vm: AppViewModel, nav: NavController, donorId: Long) {
                 }
             } else {
                 items(ledger) { entry ->
-                    LedgerRow(entry, onDeleteDonation = { vm.deleteDonationById(entry.refId) })
+                    LedgerRow(
+                        entry,
+                        onDeleteDonation = { vm.deleteDonationById(entry.refId) },
+                        onEditDonation = { nav.navigate(Screen.EditDonation.create(donorId, entry.refId)) }
+                    )
                 }
             }
 
@@ -208,7 +228,7 @@ private fun LedgerHeaderCard(
 }
 
 @Composable
-private fun LedgerRow(entry: LedgerEntry, onDeleteDonation: () -> Unit) {
+private fun LedgerRow(entry: LedgerEntry, onDeleteDonation: () -> Unit, onEditDonation: () -> Unit) {
     val isDonation = entry.type == "donation"
     val color = if (isDonation) PositiveGreen else NegativeRed
     var showDelete by remember { mutableStateOf(false) }
@@ -249,8 +269,11 @@ private fun LedgerRow(entry: LedgerEntry, onDeleteDonation: () -> Unit) {
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold
             )
-            // حذف تبرع مفرد فقط (المصروف يُحذف من شاشة المصروفات لأنه يخص عدّة أشخاص)
+            // تعديل/حذف تبرع مفرد فقط (المصروف يُدار من شاشة المصروفات لأنه يخص عدّة أشخاص)
             if (isDonation) {
+                IconButton(onClick = onEditDonation) {
+                    Icon(Icons.Filled.Edit, "تعديل التبرع", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                }
                 IconButton(onClick = { showDelete = true }) {
                     Icon(Icons.Filled.Delete, "حذف التبرع", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
                 }

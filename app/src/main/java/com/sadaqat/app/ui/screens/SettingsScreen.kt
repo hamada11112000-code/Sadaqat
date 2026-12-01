@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.SettingsBrightness
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -56,6 +57,7 @@ import com.sadaqat.app.ui.components.SadaqatTopBar
 import com.sadaqat.app.ui.theme.Palettes
 import com.sadaqat.app.ui.theme.paletteAt
 import com.sadaqat.app.util.backupFileName
+import com.sadaqat.app.util.formatDate
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -64,11 +66,29 @@ fun SettingsScreen(vm: AppViewModel, nav: NavController) {
     val darkMode by vm.darkMode.collectAsState()
     val palette by vm.palette.collectAsState()
     val lockEnabled by vm.lockEnabled.collectAsState()
+    val autoBackup by vm.autoBackupEnabled.collectAsState()
+    val lastBackupAt by vm.lastBackupAt.collectAsState()
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
     var message by remember { mutableStateOf<String?>(null) }
     var showPinDialog by remember { mutableStateOf(false) }
+
+    val autoBackupLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocumentTree()
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                        android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                )
+            }
+            vm.enableAutoBackup(uri.toString())
+            message = "تم تفعيل النسخ التلقائي في المجلد المختار"
+        }
+    }
 
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
@@ -165,6 +185,32 @@ fun SettingsScreen(vm: AppViewModel, nav: NavController) {
                     BigButton("استرجاع", Icons.Filled.Restore, Modifier.weight(1f)) {
                         importLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
                     }
+                }
+
+                Spacer(Modifier.height(16.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
+                Spacer(Modifier.height(12.dp))
+
+                // نسخ احتياطي تلقائي
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("نسخة احتياطية تلقائية", style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            when {
+                                !autoBackup -> "تُحفظ تلقائياً بعد كل تعديل في مجلد تختاره"
+                                lastBackupAt > 0L -> "آخر حفظ: ${formatDate(lastBackupAt)}"
+                                else -> "مفعّل · في انتظار أول حفظ"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = autoBackup,
+                        onCheckedChange = { on ->
+                            if (on) autoBackupLauncher.launch(null) else vm.disableAutoBackup()
+                        }
+                    )
                 }
             }
 
