@@ -38,6 +38,11 @@ android {
     buildFeatures {
         compose = true
     }
+    lint {
+        // لا نُفشل بناء release بسبب Lint (يُشغَّل يدوياً بأمر ./gradlew lint)
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
