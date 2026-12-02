@@ -68,7 +68,12 @@ class ReminderReceiver : BroadcastReceiver() {
                 .addAction(0, "تم الدفع", paidPi)
                 .build()
 
-            mgr.notify(10000 + r.id.toInt(), notif)
+            // الإذن مفحوص في canNotify أعلاه؛ نحمي أيضاً من سحب الإذن أثناء التشغيل
+            try {
+                mgr.notify(10000 + r.id.toInt(), notif)
+            } catch (_: SecurityException) {
+                // لا إذن إشعارات — نتجاهل بهدوء
+            }
         }
     }
 
