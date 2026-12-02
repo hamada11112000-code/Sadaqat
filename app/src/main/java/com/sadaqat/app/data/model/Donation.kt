@@ -25,5 +25,6 @@ data class Donation(
     val donorId: Long,
     val amount: Double,
     val notes: String = "",
+    val method: String = PaymentMethods.CASH,
     val date: Long = System.currentTimeMillis()
 )

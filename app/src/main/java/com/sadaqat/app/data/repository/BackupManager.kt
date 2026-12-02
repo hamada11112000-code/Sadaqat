@@ -56,6 +56,7 @@ class BackupManager(
                         .put("donorId", c.getLong(c.getColumnIndexOrThrow("donorId")))
                         .put("amount", c.getDouble(c.getColumnIndexOrThrow("amount")))
                         .put("notes", c.getString(c.getColumnIndexOrThrow("notes")))
+                        .put("method", c.getString(c.getColumnIndexOrThrow("method")))
                         .put("date", c.getLong(c.getColumnIndexOrThrow("date")))
                 )
             }
@@ -90,6 +91,75 @@ class BackupManager(
             }
         }
         root.put("expenseShares", shares)
+
+        val sections = JSONArray()
+        db.query("SELECT * FROM sections", null).use { c ->
+            while (c.moveToNext()) {
+                val parentIdx = c.getColumnIndexOrThrow("parentId")
+                sections.put(
+                    JSONObject()
+                        .put("id", c.getLong(c.getColumnIndexOrThrow("id")))
+                        .put("name", c.getString(c.getColumnIndexOrThrow("name")))
+                        .put("parentId", if (c.isNull(parentIdx)) JSONObject.NULL else c.getLong(parentIdx))
+                        .put("notes", c.getString(c.getColumnIndexOrThrow("notes")))
+                        .put("colorIndex", c.getInt(c.getColumnIndexOrThrow("colorIndex")))
+                        .put("createdAt", c.getLong(c.getColumnIndexOrThrow("createdAt")))
+                )
+            }
+        }
+        root.put("sections", sections)
+
+        val cases = JSONArray()
+        db.query("SELECT * FROM cases", null).use { c ->
+            while (c.moveToNext()) {
+                cases.put(
+                    JSONObject()
+                        .put("id", c.getLong(c.getColumnIndexOrThrow("id")))
+                        .put("sectionId", c.getLong(c.getColumnIndexOrThrow("sectionId")))
+                        .put("name", c.getString(c.getColumnIndexOrThrow("name")))
+                        .put("description", c.getString(c.getColumnIndexOrThrow("description")))
+                        .put("phone", c.getString(c.getColumnIndexOrThrow("phone")))
+                        .put("amountNeeded", c.getDouble(c.getColumnIndexOrThrow("amountNeeded")))
+                        .put("status", c.getString(c.getColumnIndexOrThrow("status")))
+                        .put("createdAt", c.getLong(c.getColumnIndexOrThrow("createdAt")))
+                )
+            }
+        }
+        root.put("cases", cases)
+
+        val recurring = JSONArray()
+        db.query("SELECT * FROM recurring_donations", null).use { c ->
+            while (c.moveToNext()) {
+                recurring.put(
+                    JSONObject()
+                        .put("id", c.getLong(c.getColumnIndexOrThrow("id")))
+                        .put("name", c.getString(c.getColumnIndexOrThrow("name")))
+                        .put("amount", c.getDouble(c.getColumnIndexOrThrow("amount")))
+                        .put("frequency", c.getString(c.getColumnIndexOrThrow("frequency")))
+                        .put("nextDueDate", c.getLong(c.getColumnIndexOrThrow("nextDueDate")))
+                        .put("notes", c.getString(c.getColumnIndexOrThrow("notes")))
+                        .put("colorIndex", c.getInt(c.getColumnIndexOrThrow("colorIndex")))
+                        .put("active", c.getInt(c.getColumnIndexOrThrow("active")))
+                        .put("createdAt", c.getLong(c.getColumnIndexOrThrow("createdAt")))
+                )
+            }
+        }
+        root.put("recurringDonations", recurring)
+
+        val recurringPayments = JSONArray()
+        db.query("SELECT * FROM recurring_payments", null).use { c ->
+            while (c.moveToNext()) {
+                recurringPayments.put(
+                    JSONObject()
+                        .put("id", c.getLong(c.getColumnIndexOrThrow("id")))
+                        .put("recurringId", c.getLong(c.getColumnIndexOrThrow("recurringId")))
+                        .put("amount", c.getDouble(c.getColumnIndexOrThrow("amount")))
+                        .put("notes", c.getString(c.getColumnIndexOrThrow("notes")))
+                        .put("date", c.getLong(c.getColumnIndexOrThrow("date")))
+                )
+            }
+        }
+        root.put("recurringPayments", recurringPayments)
 
         root.toString(2)
     }
@@ -166,6 +236,7 @@ class BackupManager(
                         donorId = o.getLong("donorId"),
                         amount = o.getDouble("amount"),
                         notes = o.optString("notes", ""),
+                        method = o.optString("method", com.sadaqat.app.data.model.PaymentMethods.CASH),
                         date = o.getLong("date")
                     )
                 )
@@ -199,6 +270,74 @@ class BackupManager(
                 )
             }
             if (shareList.isNotEmpty()) expenseDao.insertShares(shareList)
+
+            val sectionDao = db.sectionDao()
+            val caseDao = db.caseDao()
+            val recurringDao = db.recurringDao()
+
+            val sections = root.optJSONArray("sections") ?: JSONArray()
+            for (i in 0 until sections.length()) {
+                val o = sections.getJSONObject(i)
+                sectionDao.insert(
+                    com.sadaqat.app.data.model.Section(
+                        id = o.getLong("id"),
+                        name = o.getString("name"),
+                        parentId = if (o.isNull("parentId")) null else o.getLong("parentId"),
+                        notes = o.optString("notes", ""),
+                        colorIndex = o.optInt("colorIndex", 0),
+                        createdAt = o.optLong("createdAt", System.currentTimeMillis())
+                    )
+                )
+            }
+
+            val cases = root.optJSONArray("cases") ?: JSONArray()
+            for (i in 0 until cases.length()) {
+                val o = cases.getJSONObject(i)
+                caseDao.insert(
+                    com.sadaqat.app.data.model.BeneficiaryCase(
+                        id = o.getLong("id"),
+                        sectionId = o.getLong("sectionId"),
+                        name = o.getString("name"),
+                        description = o.optString("description", ""),
+                        phone = o.optString("phone", ""),
+                        amountNeeded = o.optDouble("amountNeeded", 0.0),
+                        status = o.optString("status", com.sadaqat.app.data.model.CaseStatus.OPEN),
+                        createdAt = o.optLong("createdAt", System.currentTimeMillis())
+                    )
+                )
+            }
+
+            val recurring = root.optJSONArray("recurringDonations") ?: JSONArray()
+            for (i in 0 until recurring.length()) {
+                val o = recurring.getJSONObject(i)
+                recurringDao.insert(
+                    com.sadaqat.app.data.model.RecurringDonation(
+                        id = o.getLong("id"),
+                        name = o.getString("name"),
+                        amount = o.getDouble("amount"),
+                        frequency = o.optString("frequency", com.sadaqat.app.data.model.Frequency.MONTHLY),
+                        nextDueDate = o.getLong("nextDueDate"),
+                        notes = o.optString("notes", ""),
+                        colorIndex = o.optInt("colorIndex", 0),
+                        active = o.optInt("active", 1) == 1,
+                        createdAt = o.optLong("createdAt", System.currentTimeMillis())
+                    )
+                )
+            }
+
+            val recurringPayments = root.optJSONArray("recurringPayments") ?: JSONArray()
+            for (i in 0 until recurringPayments.length()) {
+                val o = recurringPayments.getJSONObject(i)
+                recurringDao.insertPayment(
+                    com.sadaqat.app.data.model.RecurringPayment(
+                        id = o.getLong("id"),
+                        recurringId = o.getLong("recurringId"),
+                        amount = o.getDouble("amount"),
+                        notes = o.optString("notes", ""),
+                        date = o.getLong("date")
+                    )
+                )
+            }
 
             donors.length()
         }.getOrDefault(-1)

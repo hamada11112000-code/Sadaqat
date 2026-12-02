@@ -39,13 +39,14 @@ import com.sadaqat.app.ui.components.SadaqatTopBar
  * @param donorId معرّف المتبرع (للإضافة).
  * @param editDonationId معرّف التبرع للتعديل، أو 0 للإضافة.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun AddDonationScreen(vm: AppViewModel, nav: NavController, donorId: Long, editDonationId: Long = 0L) {
     val isEdit = editDonationId != 0L
     val donor by vm.donorWithBalance(donorId).collectAsState(initial = null)
     var amount by remember { mutableStateOf("") }
     var notes by remember { mutableStateOf("") }
+    var method by remember { mutableStateOf(com.sadaqat.app.data.model.PaymentMethods.CASH) }
     var date by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var loaded by remember { mutableStateOf(!isEdit) }
 
@@ -54,6 +55,7 @@ fun AddDonationScreen(vm: AppViewModel, nav: NavController, donorId: Long, editD
             vm.getDonationOnce(editDonationId)?.let {
                 amount = if (it.amount % 1.0 == 0.0) it.amount.toLong().toString() else it.amount.toString()
                 notes = it.notes
+                method = it.method
                 date = it.date
             }
             loaded = true
@@ -86,6 +88,21 @@ fun AddDonationScreen(vm: AppViewModel, nav: NavController, donorId: Long, editD
                 modifier = Modifier.fillMaxWidth()
             )
 
+            // طريقة الدفع
+            Text("طريقة الاستلام", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            androidx.compose.foundation.layout.FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                com.sadaqat.app.data.model.PaymentMethods.all.forEach { m ->
+                    androidx.compose.material3.FilterChip(
+                        selected = method == m,
+                        onClick = { method = m },
+                        label = { Text(m) }
+                    )
+                }
+            }
+
             DatePickerField(label = "تاريخ التبرع", date = date, onDateChange = { date = it })
 
             OutlinedTextField(
@@ -100,8 +117,8 @@ fun AddDonationScreen(vm: AppViewModel, nav: NavController, donorId: Long, editD
             Button(
                 onClick = {
                     if (amountValue > 0) {
-                        if (isEdit) vm.updateDonation(editDonationId, amountValue, notes, date)
-                        else vm.addDonation(donorId, amountValue, notes, date)
+                        if (isEdit) vm.updateDonation(editDonationId, amountValue, notes, method, date)
+                        else vm.addDonation(donorId, amountValue, notes, method, date)
                         nav.popBackStack()
                     }
                 },

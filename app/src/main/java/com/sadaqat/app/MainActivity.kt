@@ -1,5 +1,6 @@
 package com.sadaqat.app
 
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -35,28 +36,53 @@ import androidx.navigation.NavType
 import com.sadaqat.app.ui.AppViewModel
 import com.sadaqat.app.ui.navigation.Screen
 import com.sadaqat.app.ui.navigation.bottomItems
+import com.sadaqat.app.ui.screens.AddCaseScreen
 import com.sadaqat.app.ui.screens.AddDonationScreen
 import com.sadaqat.app.ui.screens.AddDonorScreen
 import com.sadaqat.app.ui.screens.AddExpenseScreen
+import com.sadaqat.app.ui.screens.AddRecurringScreen
 import com.sadaqat.app.ui.screens.DonorDetailScreen
 import com.sadaqat.app.ui.screens.DonorsScreen
 import com.sadaqat.app.ui.screens.ExpensesScreen
 import com.sadaqat.app.ui.screens.HomeScreen
 import com.sadaqat.app.ui.screens.LockScreen
 import com.sadaqat.app.ui.screens.MonthDetailScreen
+import com.sadaqat.app.ui.screens.RecurringDetailScreen
+import com.sadaqat.app.ui.screens.RecurringScreen
 import com.sadaqat.app.ui.screens.ReportsScreen
+import com.sadaqat.app.ui.screens.SectionDetailScreen
+import com.sadaqat.app.ui.screens.SectionsScreen
 import com.sadaqat.app.ui.screens.SettingsScreen
 import com.sadaqat.app.ui.theme.SadaqatTheme
 
 class MainActivity : ComponentActivity() {
+
+    private val notifPermissionLauncher =
+        registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val app = application as SadaqatApp
+
+        // تنبيه التبرعات الدورية + طلب إذن الإشعار
+        com.sadaqat.app.notify.ReminderScheduler.ensureDailyAlarm(this)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED
+            ) {
+                notifPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+
         setContent {
             val vm: AppViewModel = viewModel(factory = AppViewModel.factory(app))
             val darkMode by vm.darkMode.collectAsState()
             val palette by vm.palette.collectAsState()
+
+            androidx.compose.runtime.LaunchedEffect(vm) {
+                vm.reminderScheduler = { com.sadaqat.app.notify.ReminderScheduler.ensureDailyAlarm(this@MainActivity) }
+            }
 
             SadaqatTheme(darkMode = darkMode, paletteIndex = palette) {
                 // اللغة العربية RTL لكل التطبيق
@@ -133,6 +159,8 @@ private fun MainScaffold(vm: AppViewModel) {
             composable(Screen.Donors.route) { DonorsScreen(vm, navController) }
             composable(Screen.Expenses.route) { ExpensesScreen(vm, navController) }
             composable(Screen.Reports.route) { ReportsScreen(vm, navController) }
+            composable(Screen.Sections.route) { SectionsScreen(vm, navController) }
+            composable(Screen.Recurring.route) { RecurringScreen(vm, navController) }
             composable(Screen.Settings.route) { SettingsScreen(vm, navController) }
             composable(Screen.AddDonor.route) { AddDonorScreen(vm, navController) }
             composable(Screen.AddExpense.route) { AddExpenseScreen(vm, navController) }
@@ -179,6 +207,48 @@ private fun MainScaffold(vm: AppViewModel) {
                 val year = it.arguments?.getInt("year") ?: 0
                 val month = it.arguments?.getInt("month") ?: 0
                 MonthDetailScreen(vm, navController, year, month)
+            }
+
+            composable(
+                Screen.SectionDetail.route,
+                arguments = listOf(navArgument("id") { type = NavType.LongType })
+            ) {
+                val id = it.arguments?.getLong("id") ?: 0L
+                SectionDetailScreen(vm, navController, id)
+            }
+            composable(
+                Screen.AddCase.route,
+                arguments = listOf(navArgument("sectionId") { type = NavType.LongType })
+            ) {
+                val sid = it.arguments?.getLong("sectionId") ?: 0L
+                AddCaseScreen(vm, navController, sid)
+            }
+            composable(
+                Screen.EditCase.route,
+                arguments = listOf(
+                    navArgument("sectionId") { type = NavType.LongType },
+                    navArgument("caseId") { type = NavType.LongType }
+                )
+            ) {
+                val sid = it.arguments?.getLong("sectionId") ?: 0L
+                val cid = it.arguments?.getLong("caseId") ?: 0L
+                AddCaseScreen(vm, navController, sid, cid)
+            }
+
+            composable(Screen.AddRecurring.route) { AddRecurringScreen(vm, navController) }
+            composable(
+                Screen.EditRecurring.route,
+                arguments = listOf(navArgument("id") { type = NavType.LongType })
+            ) {
+                val id = it.arguments?.getLong("id") ?: 0L
+                AddRecurringScreen(vm, navController, id)
+            }
+            composable(
+                Screen.RecurringDetail.route,
+                arguments = listOf(navArgument("id") { type = NavType.LongType })
+            ) {
+                val id = it.arguments?.getLong("id") ?: 0L
+                RecurringDetailScreen(vm, navController, id)
             }
         }
     }

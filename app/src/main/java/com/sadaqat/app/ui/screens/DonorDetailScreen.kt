@@ -258,7 +258,11 @@ private fun LedgerRow(entry: LedgerEntry, onDeleteDonation: () -> Unit, onEditDo
                     style = MaterialTheme.typography.titleSmall
                 )
                 Text(
-                    formatShortDate(entry.date) + if (entry.notes.isNotBlank()) " · ${entry.notes}" else "",
+                    buildString {
+                        append(formatShortDate(entry.date))
+                        if (isDonation && entry.method.isNotBlank()) append(" · ${entry.method}")
+                        if (entry.notes.isNotBlank()) append(" · ${entry.notes}")
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

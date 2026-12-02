@@ -18,7 +18,8 @@ data class LedgerEntry(
     val title: String,         // وصف التبرع أو عنوان المصروف
     val amount: Double,        // موجب للتبرع، نفس القيمة للمشاركة
     val date: Long,
-    val notes: String
+    val notes: String,
+    val method: String = ""    // طريقة الدفع (للتبرعات فقط)
 )
 
 /** إجمالي الصرف لشهر معيّن. */

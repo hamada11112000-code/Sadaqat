@@ -19,7 +19,8 @@ interface LedgerDao {
                'تبرع' AS title,
                amount AS amount,
                date AS date,
-               notes AS notes
+               notes AS notes,
+               method AS method
         FROM donations
         WHERE donorId = :donorId
         UNION ALL
@@ -28,7 +29,8 @@ interface LedgerDao {
                e.title AS title,
                s.amount AS amount,
                e.date AS date,
-               e.notes AS notes
+               e.notes AS notes,
+               '' AS method
         FROM expense_shares s
         INNER JOIN expenses e ON e.id = s.expenseId
         WHERE s.donorId = :donorId

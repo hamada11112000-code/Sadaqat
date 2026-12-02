@@ -52,6 +52,29 @@ fun millisFrom(year: Int, month: Int, day: Int): Long {
     return c.timeInMillis
 }
 
+/** يحسب الميعاد التالي من تاريخ وحسب التكرار. */
+fun nextDueDate(from: Long, frequency: String): Long {
+    val c = Calendar.getInstance().apply { timeInMillis = from }
+    when (frequency) {
+        "WEEKLY" -> c.add(Calendar.DAY_OF_MONTH, 7)
+        "BIWEEKLY" -> c.add(Calendar.DAY_OF_MONTH, 14)
+        else -> c.add(Calendar.MONTH, 1)   // MONTHLY
+    }
+    return c.timeInMillis
+}
+
+/** عدد الأيام المتبقية حتى تاريخ (سالب = متأخّر). */
+fun daysUntil(target: Long): Int {
+    val now = Calendar.getInstance()
+    now.set(Calendar.HOUR_OF_DAY, 0); now.set(Calendar.MINUTE, 0)
+    now.set(Calendar.SECOND, 0); now.set(Calendar.MILLISECOND, 0)
+    val t = Calendar.getInstance().apply { timeInMillis = target }
+    t.set(Calendar.HOUR_OF_DAY, 0); t.set(Calendar.MINUTE, 0)
+    t.set(Calendar.SECOND, 0); t.set(Calendar.MILLISECOND, 0)
+    val diff = t.timeInMillis - now.timeInMillis
+    return Math.round(diff / (1000.0 * 60 * 60 * 24)).toInt()
+}
+
 /** اسم ملف نسخة احتياطية بالتاريخ. */
 fun backupFileName(): String {
     val sdf = SimpleDateFormat("yyyy-MM-dd_HHmm", Locale.US)

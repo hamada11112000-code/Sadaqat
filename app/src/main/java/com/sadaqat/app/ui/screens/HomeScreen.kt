@@ -18,6 +18,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Autorenew
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
@@ -42,7 +45,10 @@ import com.sadaqat.app.ui.components.DonorAvatar
 import com.sadaqat.app.ui.components.SectionHeader
 import com.sadaqat.app.ui.navigation.Screen
 import com.sadaqat.app.ui.theme.LocalGradient
+import com.sadaqat.app.ui.theme.NegativeRed
+import com.sadaqat.app.ui.theme.WarningAmber
 import com.sadaqat.app.ui.theme.donorColor
+import com.sadaqat.app.util.daysUntil
 import com.sadaqat.app.util.formatMoney
 
 @Composable
@@ -51,6 +57,7 @@ fun HomeScreen(vm: AppViewModel, nav: NavController) {
     val totalDonations by vm.totalDonations.collectAsState()
     val totalExpenses by vm.totalExpenses.collectAsState()
     val donors by vm.donorsWithBalance.collectAsState()
+    val recurring by vm.allRecurring.collectAsState()
     val gradient = LocalGradient.current
 
     LazyColumn(
@@ -114,6 +121,54 @@ fun HomeScreen(vm: AppViewModel, nav: NavController) {
                     gradient = gradient,
                     modifier = Modifier.weight(1f)
                 ) { nav.navigate(Screen.AddDonor.route) }
+            }
+        }
+
+        // القادم من الالتزامات الدورية (أقرب ميعاد مُفعّل)
+        val nextRecurring = recurring.filter { it.active }.minByOrNull { it.nextDueDate }
+        if (nextRecurring != null) {
+            item { SectionHeader("القادم للدفع") }
+            item {
+                val days = daysUntil(nextRecurring.nextDueDate)
+                val (badge, badgeColor) = when {
+                    days < 0 -> "متأخّر" to NegativeRed
+                    days == 0 -> "اليوم" to NegativeRed
+                    days == 1 -> "غداً" to WarningAmber
+                    days <= 3 -> "خلال $days أيام" to WarningAmber
+                    else -> "باقي $days يوم" to MaterialTheme.colorScheme.onSurfaceVariant
+                }
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = androidx.compose.foundation.BorderStroke(1.dp, badgeColor.copy(alpha = 0.5f)),
+                    modifier = Modifier.fillMaxWidth().clickable { nav.navigate(Screen.RecurringDetail.create(nextRecurring.id)) }
+                ) {
+                    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            Modifier.size(44.dp).clip(CircleShape).background(donorColor(nextRecurring.colorIndex).copy(alpha = 0.18f)),
+                            contentAlignment = Alignment.Center
+                        ) { Icon(Icons.Filled.Autorenew, null, tint = donorColor(nextRecurring.colorIndex)) }
+                        Spacer(Modifier.size(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(nextRecurring.name, style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                "${com.sadaqat.app.data.model.Frequency.label(nextRecurring.frequency)} · ${formatMoney(nextRecurring.amount)}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        com.sadaqat.app.ui.components.Pill(badge, badgeColor.copy(alpha = 0.15f), textColor = badgeColor)
+                    }
+                }
+            }
+        }
+
+        // اختصارات
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                ShortcutCard("الدورية", Icons.Filled.Autorenew, Modifier.weight(1f)) { nav.navigate(Screen.Recurring.route) }
+                ShortcutCard("الحالات", Icons.Filled.Folder, Modifier.weight(1f)) { nav.navigate(Screen.Sections.route) }
+                ShortcutCard("التقارير", Icons.Filled.BarChart, Modifier.weight(1f)) { nav.navigate(Screen.Reports.route) }
             }
         }
 
@@ -241,6 +296,29 @@ private fun ActionButton(
                     style = MaterialTheme.typography.labelLarge
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun ShortcutCard(
+    text: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surface,
+        modifier = modifier.clickable { onClick() }
+    ) {
+        Column(
+            Modifier.padding(vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.height(6.dp))
+            Text(text, style = MaterialTheme.typography.labelMedium)
         }
     }
 }

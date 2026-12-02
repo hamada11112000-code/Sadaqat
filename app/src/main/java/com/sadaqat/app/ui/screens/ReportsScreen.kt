@@ -54,7 +54,7 @@ fun ReportsScreen(vm: AppViewModel, nav: NavController) {
     val gradient = LocalGradient.current
 
     androidx.compose.material3.Scaffold(
-        topBar = { SadaqatTopBar("التقارير") }
+        topBar = { SadaqatTopBar("التقارير", onBack = { nav.popBackStack() }) }
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxWidth().padding(padding),
