@@ -29,10 +29,17 @@ class AppViewModel(
     // ---- الإعدادات ----
     val darkMode = settings.darkMode.stateIn(viewModelScope, SharingStarted.Eagerly, 0)
     val palette = settings.palette.stateIn(viewModelScope, SharingStarted.Eagerly, 0)
+    val font = settings.font.stateIn(viewModelScope, SharingStarted.Eagerly, 0)
+    val currency = settings.currency.stateIn(viewModelScope, SharingStarted.Eagerly, "ج.م")
     val lockEnabled = settings.lockEnabled.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     fun setDarkMode(mode: Int) = viewModelScope.launch { settings.setDarkMode(mode) }
     fun setPalette(index: Int) = viewModelScope.launch { settings.setPalette(index) }
+    fun setFont(index: Int) = viewModelScope.launch { settings.setFont(index) }
+    fun setCurrency(symbol: String) = viewModelScope.launch {
+        settings.setCurrency(symbol)
+        com.sadaqat.app.util.AppCurrency.symbol = symbol
+    }
 
     fun hasPin() = settings.hasPin()
     fun checkPin(pin: String) = settings.checkPin(pin)

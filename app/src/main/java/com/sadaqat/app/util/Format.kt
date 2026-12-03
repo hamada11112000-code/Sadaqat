@@ -1,5 +1,8 @@
 package com.sadaqat.app.util
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -7,14 +10,22 @@ import java.util.Locale
 
 private val arLocale = Locale("ar")
 
-/** تنسيق المبلغ: 1200.0 -> "١٬٢٠٠ ج". */
+/** رمز العملة الحالي (قابل للتغيير من الإعدادات). */
+object AppCurrency {
+    var symbol by mutableStateOf("ج.م")
+}
+
+/** خيارات العملة المتاحة. */
+val CurrencyOptions = listOf("ج.م", "جنيه", "جنيه مصري")
+
+/** تنسيق المبلغ: 1200.0 -> "١٬٢٠٠ ج.م". */
 fun formatMoney(amount: Double, withCurrency: Boolean = true): String {
     val rounded = if (amount % 1.0 == 0.0) {
         String.format(Locale("ar", "EG"), "%,.0f", amount)
     } else {
         String.format(Locale("ar", "EG"), "%,.2f", amount)
     }
-    return if (withCurrency) "$rounded ج" else rounded
+    return if (withCurrency) "$rounded ${AppCurrency.symbol}" else rounded
 }
 
 /** تاريخ مختصر: "الإثنين ١٦ نوفمبر ٢٠٢٥". */

@@ -16,6 +16,7 @@ val LocalGradient = staticCompositionLocalOf { Palettes[0].gradient }
 fun SadaqatTheme(
     darkMode: Int,         // 0=نظام، 1=فاتح، 2=داكن
     paletteIndex: Int,
+    fontIndex: Int = 0,
     content: @Composable () -> Unit
 ) {
     val dark = when (darkMode) {
@@ -57,10 +58,12 @@ fun SadaqatTheme(
         )
     }
 
+    val typography = buildTypography(fontAt(fontIndex).family)
+
     CompositionLocalProvider(LocalGradient provides p.gradient) {
         MaterialTheme(
             colorScheme = colorScheme,
-            typography = SadaqatTypography,
+            typography = typography,
             content = content
         )
     }

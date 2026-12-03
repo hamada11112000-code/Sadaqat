@@ -27,10 +27,14 @@ class SettingsManager(private val context: Context) {
         val LOCK_ENABLED = booleanPreferencesKey("lock_enabled")
         val AUTO_BACKUP_URI = stringPreferencesKey("auto_backup_uri")
         val LAST_BACKUP_AT = longPreferencesKey("last_backup_at")
+        val FONT = intPreferencesKey("font")
+        val CURRENCY = stringPreferencesKey("currency")
     }
 
     val darkMode: Flow<Int> = context.dataStore.data.map { it[Keys.DARK_MODE] ?: 0 }
     val palette: Flow<Int> = context.dataStore.data.map { it[Keys.PALETTE] ?: 0 }
+    val font: Flow<Int> = context.dataStore.data.map { it[Keys.FONT] ?: 0 }
+    val currency: Flow<String> = context.dataStore.data.map { it[Keys.CURRENCY] ?: "ج.م" }
     val lockEnabled: Flow<Boolean> = context.dataStore.data.map { it[Keys.LOCK_ENABLED] ?: false }
 
     val autoBackupEnabled: Flow<Boolean> =
@@ -42,6 +46,12 @@ class SettingsManager(private val context: Context) {
 
     suspend fun setPalette(index: Int) =
         context.dataStore.edit { it[Keys.PALETTE] = index }
+
+    suspend fun setFont(index: Int) =
+        context.dataStore.edit { it[Keys.FONT] = index }
+
+    suspend fun setCurrency(symbol: String) =
+        context.dataStore.edit { it[Keys.CURRENCY] = symbol }
 
     suspend fun setLockEnabled(enabled: Boolean) =
         context.dataStore.edit { it[Keys.LOCK_ENABLED] = enabled }

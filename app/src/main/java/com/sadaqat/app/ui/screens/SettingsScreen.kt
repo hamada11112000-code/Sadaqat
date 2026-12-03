@@ -25,8 +25,10 @@ import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.SettingsBrightness
+import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -65,6 +67,8 @@ import kotlinx.coroutines.launch
 fun SettingsScreen(vm: AppViewModel, nav: NavController) {
     val darkMode by vm.darkMode.collectAsState()
     val palette by vm.palette.collectAsState()
+    val font by vm.font.collectAsState()
+    val currency by vm.currency.collectAsState()
     val lockEnabled by vm.lockEnabled.collectAsState()
     val autoBackup by vm.autoBackupEnabled.collectAsState()
     val lastBackupAt by vm.lastBackupAt.collectAsState()
@@ -148,6 +152,45 @@ fun SettingsScreen(vm: AppViewModel, nav: NavController) {
                         }
                     }
                 }
+            }
+
+            // الخط
+            SettingCard(icon = Icons.Filled.TextFields, title = "الخط") {
+                com.sadaqat.app.ui.theme.AppFonts.forEach { f ->
+                    val selected = f.id == font
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).clickable { vm.setFont(f.id) }
+                    ) {
+                        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(f.name, style = MaterialTheme.typography.titleSmall.copy(fontFamily = f.family))
+                                Text("أبجد هوز ١٢٣٤٥", style = MaterialTheme.typography.bodyMedium.copy(fontFamily = f.family), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            if (selected) Icon(Icons.Filled.Check, null, tint = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                }
+            }
+
+            // العملة
+            SettingCard(icon = Icons.Filled.Payments, title = "العملة") {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    com.sadaqat.app.util.CurrencyOptions.forEach { c ->
+                        androidx.compose.material3.FilterChip(
+                            selected = currency == c,
+                            onClick = { vm.setCurrency(c) },
+                            label = { Text(c) }
+                        )
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "مثال: ${com.sadaqat.app.util.formatMoney(2260.0)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
 
             // القفل

@@ -79,12 +79,17 @@ class MainActivity : ComponentActivity() {
             val vm: AppViewModel = viewModel(factory = AppViewModel.factory(app))
             val darkMode by vm.darkMode.collectAsState()
             val palette by vm.palette.collectAsState()
+            val font by vm.font.collectAsState()
+            val currency by vm.currency.collectAsState()
 
             androidx.compose.runtime.LaunchedEffect(vm) {
                 vm.reminderScheduler = { com.sadaqat.app.notify.ReminderScheduler.ensureDailyAlarm(this@MainActivity) }
             }
+            androidx.compose.runtime.LaunchedEffect(currency) {
+                com.sadaqat.app.util.AppCurrency.symbol = currency
+            }
 
-            SadaqatTheme(darkMode = darkMode, paletteIndex = palette) {
+            SadaqatTheme(darkMode = darkMode, paletteIndex = palette, fontIndex = font) {
                 // اللغة العربية RTL لكل التطبيق
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                     Surface(
