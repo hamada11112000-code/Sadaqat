@@ -81,12 +81,16 @@ class MainActivity : ComponentActivity() {
             val palette by vm.palette.collectAsState()
             val font by vm.font.collectAsState()
             val currency by vm.currency.collectAsState()
+            val arabicDigits by vm.arabicDigits.collectAsState()
 
             androidx.compose.runtime.LaunchedEffect(vm) {
                 vm.reminderScheduler = { com.sadaqat.app.notify.ReminderScheduler.ensureDailyAlarm(this@MainActivity) }
             }
             androidx.compose.runtime.LaunchedEffect(currency) {
                 com.sadaqat.app.util.AppCurrency.symbol = currency
+            }
+            androidx.compose.runtime.LaunchedEffect(arabicDigits) {
+                com.sadaqat.app.util.AppNumberStyle.useArabicDigits = arabicDigits
             }
 
             SadaqatTheme(darkMode = darkMode, paletteIndex = palette, fontIndex = font) {

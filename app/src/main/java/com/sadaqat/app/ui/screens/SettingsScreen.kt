@@ -69,6 +69,7 @@ fun SettingsScreen(vm: AppViewModel, nav: NavController) {
     val palette by vm.palette.collectAsState()
     val font by vm.font.collectAsState()
     val currency by vm.currency.collectAsState()
+    val arabicDigits by vm.arabicDigits.collectAsState()
     val lockEnabled by vm.lockEnabled.collectAsState()
     val autoBackup by vm.autoBackupEnabled.collectAsState()
     val lastBackupAt by vm.lastBackupAt.collectAsState()
@@ -191,6 +192,23 @@ fun SettingsScreen(vm: AppViewModel, nav: NavController) {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                Spacer(Modifier.height(14.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
+                Spacer(Modifier.height(12.dp))
+                Text("نمط الأرقام", style = MaterialTheme.typography.bodyMedium)
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    androidx.compose.material3.FilterChip(
+                        selected = arabicDigits,
+                        onClick = { vm.setArabicDigits(true) },
+                        label = { Text("عربية ١٢٣") }
+                    )
+                    androidx.compose.material3.FilterChip(
+                        selected = !arabicDigits,
+                        onClick = { vm.setArabicDigits(false) },
+                        label = { Text("إنجليزية 123") }
+                    )
+                }
             }
 
             // القفل

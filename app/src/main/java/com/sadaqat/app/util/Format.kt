@@ -15,29 +15,51 @@ object AppCurrency {
     var symbol by mutableStateOf("ج.م")
 }
 
+/** نمط الأرقام: عربية (١٢٣) أو إنجليزية (123). */
+object AppNumberStyle {
+    var useArabicDigits by mutableStateOf(true)
+}
+
 /** خيارات العملة المتاحة. */
 val CurrencyOptions = listOf("ج.م", "جنيه", "جنيه مصري")
 
-/** تنسيق المبلغ: 1200.0 -> "١٬٢٠٠ ج.م". */
+/** يحوّل أرقام النص إلى النمط المختار (عربية/إنجليزية). */
+fun localizeDigits(s: String): String {
+    val arabic = "٠١٢٣٤٥٦٧٨٩"
+    val sb = StringBuilder(s.length)
+    for (ch in s) {
+        sb.append(
+            when {
+                ch in '0'..'9' -> if (AppNumberStyle.useArabicDigits) arabic[ch - '0'] else ch
+                ch in '٠'..'٩' -> if (AppNumberStyle.useArabicDigits) ch else ('0' + (ch - '٠'))
+                else -> ch
+            }
+        )
+    }
+    return sb.toString()
+}
+
+/** تنسيق المبلغ حسب نمط الأرقام المختار. */
 fun formatMoney(amount: Double, withCurrency: Boolean = true): String {
     val rounded = if (amount % 1.0 == 0.0) {
-        String.format(Locale("ar", "EG"), "%,.0f", amount)
+        String.format(Locale.US, "%,.0f", amount)
     } else {
-        String.format(Locale("ar", "EG"), "%,.2f", amount)
+        String.format(Locale.US, "%,.2f", amount)
     }
-    return if (withCurrency) "$rounded ${AppCurrency.symbol}" else rounded
+    val localized = localizeDigits(rounded)
+    return if (withCurrency) "$localized ${AppCurrency.symbol}" else localized
 }
 
 /** تاريخ مختصر: "الإثنين ١٦ نوفمبر ٢٠٢٥". */
 fun formatDate(millis: Long): String {
     val sdf = SimpleDateFormat("EEEE d MMMM yyyy", arLocale)
-    return sdf.format(Date(millis))
+    return localizeDigits(sdf.format(Date(millis)))
 }
 
 /** تاريخ قصير: "١٦ نوفمبر". */
 fun formatShortDate(millis: Long): String {
     val sdf = SimpleDateFormat("d MMMM", arLocale)
-    return sdf.format(Date(millis))
+    return localizeDigits(sdf.format(Date(millis)))
 }
 
 val arabicMonths = listOf(

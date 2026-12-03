@@ -31,6 +31,7 @@ class AppViewModel(
     val palette = settings.palette.stateIn(viewModelScope, SharingStarted.Eagerly, 0)
     val font = settings.font.stateIn(viewModelScope, SharingStarted.Eagerly, 0)
     val currency = settings.currency.stateIn(viewModelScope, SharingStarted.Eagerly, "ج.م")
+    val arabicDigits = settings.arabicDigits.stateIn(viewModelScope, SharingStarted.Eagerly, true)
     val lockEnabled = settings.lockEnabled.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     fun setDarkMode(mode: Int) = viewModelScope.launch { settings.setDarkMode(mode) }
@@ -39,6 +40,10 @@ class AppViewModel(
     fun setCurrency(symbol: String) = viewModelScope.launch {
         settings.setCurrency(symbol)
         com.sadaqat.app.util.AppCurrency.symbol = symbol
+    }
+    fun setArabicDigits(enabled: Boolean) = viewModelScope.launch {
+        settings.setArabicDigits(enabled)
+        com.sadaqat.app.util.AppNumberStyle.useArabicDigits = enabled
     }
 
     fun hasPin() = settings.hasPin()
