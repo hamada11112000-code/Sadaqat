@@ -210,7 +210,7 @@ private fun LedgerHeaderCard(
                 }
             }
             Spacer(Modifier.height(12.dp))
-            Text(formatMoney(balance), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 36.sp)
+            Text(formatMoney(balance), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 34.sp, lineHeight = 44.sp, maxLines = 1, softWrap = false)
             Spacer(Modifier.height(14.dp))
             Row(
                 modifier = Modifier

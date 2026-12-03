@@ -95,7 +95,7 @@ fun RecurringDetailScreen(vm: AppViewModel, nav: NavController, id: Long) {
                         Column(Modifier.background(Brush.linearGradient(listOf(color, color.copy(alpha = 0.72f)))).padding(20.dp)) {
                             Text(Frequency.label(r.frequency), color = Color.White.copy(0.85f), style = MaterialTheme.typography.labelLarge)
                             Spacer(Modifier.height(4.dp))
-                            Text(formatMoney(r.amount), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 32.sp)
+                            Text(formatMoney(r.amount), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 30.sp, lineHeight = 40.sp, maxLines = 1, softWrap = false)
                             Spacer(Modifier.height(12.dp))
                             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color.White.copy(0.18f)).padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                                 Column { Text("الميعاد القادم", color = Color.White.copy(0.8f), style = MaterialTheme.typography.bodySmall); Text(formatShortDate(r.nextDueDate), color = Color.White, style = MaterialTheme.typography.titleMedium) }

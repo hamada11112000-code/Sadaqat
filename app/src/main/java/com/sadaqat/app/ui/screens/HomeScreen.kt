@@ -224,13 +224,18 @@ private fun BalanceCard(
                 .padding(22.dp)
         ) {
             Text("الرصيد المتاح", color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.labelLarge)
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(8.dp))
             Text(
                 formatMoney(balance),
                 color = Color.White,
                 fontWeight = FontWeight.Bold,
-                fontSize = 40.sp
+                fontSize = 36.sp,
+                lineHeight = 46.sp,
+                maxLines = 1,
+                softWrap = false,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Visible
             )
+            Spacer(Modifier.height(6.dp))
             Text(
                 "المتبقي من إجمالي التبرعات",
                 color = Color.White.copy(alpha = 0.8f),

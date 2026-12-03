@@ -58,7 +58,7 @@ fun MonthDetailScreen(vm: AppViewModel, nav: NavController, year: Int, month: In
                     Column(Modifier.background(Brush.linearGradient(gradient)).padding(20.dp)) {
                         Text("إجمالي صرف الشهر", color = Color.White.copy(0.85f), style = MaterialTheme.typography.labelLarge)
                         Spacer(Modifier.height(6.dp))
-                        Text(formatMoney(total), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 32.sp)
+                        Text(formatMoney(total), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 30.sp, lineHeight = 40.sp, maxLines = 1, softWrap = false)
                         Text("${expenses.size} عملية صرف", color = Color.White.copy(0.85f), style = MaterialTheme.typography.bodySmall)
                     }
                 }
