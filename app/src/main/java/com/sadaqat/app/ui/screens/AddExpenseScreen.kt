@@ -56,13 +56,26 @@ import kotlin.math.abs
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AddExpenseScreen(vm: AppViewModel, nav: NavController) {
+fun AddExpenseScreen(vm: AppViewModel, nav: NavController, recurringId: Long = 0L) {
+    val isRecurringPay = recurringId != 0L
     val donors by vm.donorsWithBalance.collectAsState()
 
     var title by remember { mutableStateOf("") }
     var amountText by remember { mutableStateOf("") }
     var notes by remember { mutableStateOf("") }
     var date by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var prefilled by remember { mutableStateOf(!isRecurringPay) }
+
+    // عند دفع التزام دوري: نملأ الاسم والمبلغ تلقائياً من الالتزام
+    androidx.compose.runtime.LaunchedEffect(recurringId) {
+        if (isRecurringPay && !prefilled) {
+            vm.recurringNameAndAmount(recurringId)?.let { (name, amt) ->
+                title = name
+                amountText = if (amt % 1.0 == 0.0) amt.toLong().toString() else amt.toString()
+            }
+            prefilled = true
+        }
+    }
 
     // الأشخاص المختارون ومبلغ كل واحد (نص)
     val selected = remember { mutableStateMapOf<Long, Boolean>() }
@@ -88,7 +101,7 @@ fun AddExpenseScreen(vm: AppViewModel, nav: NavController) {
     }
 
     Scaffold(
-        topBar = { SadaqatTopBar("صرف جديد", onBack = { nav.popBackStack() }) }
+        topBar = { SadaqatTopBar(if (isRecurringPay) "تسجيل دفعة دورية" else "صرف جديد", onBack = { nav.popBackStack() }) }
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxWidth(),
@@ -99,7 +112,7 @@ fun AddExpenseScreen(vm: AppViewModel, nav: NavController) {
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
-                    label = { Text("بند الصرف (مثال: ميكروفون مسجد)") },
+                    label = { Text(if (isRecurringPay) "اسم الالتزام" else "بند الصرف (مثال: ميكروفون مسجد)") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -224,7 +237,8 @@ fun AddExpenseScreen(vm: AppViewModel, nav: NavController) {
                     onClick = {
                         val map = selectedIds.associateWith { (shares[it]?.toDoubleOrNull() ?: 0.0) }
                             .filterValues { it > 0 }
-                        vm.addExpense(effectiveTitle, amount, notes, date, map)
+                        if (isRecurringPay) vm.payRecurring(recurringId, amount, notes, date, map)
+                        else vm.addExpense(effectiveTitle, amount, notes, date, map)
                         nav.popBackStack()
                     },
                     enabled = canSave,
@@ -232,7 +246,7 @@ fun AddExpenseScreen(vm: AppViewModel, nav: NavController) {
                 ) {
                     Icon(Icons.Filled.Check, null)
                     Spacer(Modifier.size(8.dp))
-                    Text("تسجيل الصرف")
+                    Text(if (isRecurringPay) "تسجيل الدفع وخصمه من الأرصدة" else "تسجيل الصرف")
                 }
             }
             item { Spacer(Modifier.height(8.dp)) }

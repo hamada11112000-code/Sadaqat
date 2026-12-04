@@ -46,12 +46,13 @@ class ReminderReceiver : BroadcastReceiver() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
 
-            val paidIntent = Intent(context, MarkPaidReceiver::class.java).apply {
-                action = MarkPaidReceiver.ACTION_MARK_PAID
-                putExtra(MarkPaidReceiver.EXTRA_ID, r.id)
+            // «تسجيل الدفع» يفتح شاشة اختيار المتبرع لخصم الدفعة من رصيده
+            val payIntent = Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                putExtra("pay_recurring_id", r.id)
             }
-            val paidPi = PendingIntent.getBroadcast(
-                context, 20000 + r.id.toInt(), paidIntent,
+            val payPi = PendingIntent.getActivity(
+                context, 20000 + r.id.toInt(), payIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
 
@@ -64,8 +65,8 @@ class ReminderReceiver : BroadcastReceiver() {
                 .setContentText("$whenText · ${formatMoney(r.amount)}")
                 .setAutoCancel(true)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
-                .setContentIntent(openPi)
-                .addAction(0, "تم الدفع", paidPi)
+                .setContentIntent(payPi)
+                .addAction(0, "تسجيل الدفع", payPi)
                 .build()
 
             // الإذن مفحوص في canNotify أعلاه؛ نحمي أيضاً من سحب الإذن أثناء التشغيل

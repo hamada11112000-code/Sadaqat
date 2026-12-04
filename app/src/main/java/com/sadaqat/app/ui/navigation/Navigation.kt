@@ -35,6 +35,9 @@ sealed class Screen(val route: String) {
     data object EditRecurring : Screen("edit_recurring/{id}") {
         fun create(id: Long) = "edit_recurring/$id"
     }
+    data object PayRecurring : Screen("pay_recurring/{id}") {
+        fun create(id: Long) = "pay_recurring/$id"
+    }
 
     data object EditDonor : Screen("edit_donor/{id}") {
         fun create(id: Long) = "edit_donor/$id"

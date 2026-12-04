@@ -100,7 +100,7 @@ class MainActivity : ComponentActivity() {
                         modifier = Modifier.fillMaxSize(),
                         color = MaterialTheme.colorScheme.background
                     ) {
-                        AppRoot(vm)
+                        AppRoot(vm, intent?.getLongExtra("pay_recurring_id", 0L) ?: 0L)
                     }
                 }
             }
@@ -109,7 +109,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun AppRoot(vm: AppViewModel) {
+private fun AppRoot(vm: AppViewModel, deepLinkPayId: Long = 0L) {
     val lockEnabled by vm.lockEnabled.collectAsState()
     var unlocked by remember { mutableStateOf(false) }
 
@@ -122,12 +122,17 @@ private fun AppRoot(vm: AppViewModel) {
         return
     }
 
-    MainScaffold(vm)
+    MainScaffold(vm, deepLinkPayId)
 }
 
 @Composable
-private fun MainScaffold(vm: AppViewModel) {
+private fun MainScaffold(vm: AppViewModel, deepLinkPayId: Long = 0L) {
     val navController = rememberNavController()
+
+    // فتح شاشة دفع الالتزام مباشرة عند القدوم من الإشعار
+    androidx.compose.runtime.LaunchedEffect(deepLinkPayId) {
+        if (deepLinkPayId > 0L) navController.navigate(Screen.PayRecurring.create(deepLinkPayId))
+    }
     val backStack by navController.currentBackStackEntryAsState()
     val currentRoute = backStack?.destination?.route
 
@@ -258,6 +263,13 @@ private fun MainScaffold(vm: AppViewModel) {
             ) {
                 val id = it.arguments?.getLong("id") ?: 0L
                 RecurringDetailScreen(vm, navController, id)
+            }
+            composable(
+                Screen.PayRecurring.route,
+                arguments = listOf(navArgument("id") { type = NavType.LongType })
+            ) {
+                val id = it.arguments?.getLong("id") ?: 0L
+                AddExpenseScreen(vm, navController, recurringId = id)
             }
         }
     }

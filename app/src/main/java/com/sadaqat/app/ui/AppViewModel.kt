@@ -212,6 +212,31 @@ class AppViewModel(
         }
     }
 
+    /**
+     * يدفع دفعة دورية كصرف موزّع على المتبرعين (يخصم من أرصدتهم)،
+     * ويسجّلها في سجل الالتزام، ويقدّم الميعاد التالي.
+     */
+    fun payRecurring(id: Long, amount: Double, notes: String, date: Long, shares: Map<Long, Double>) =
+        viewModelScope.launch {
+            repo.recurringOnce(id)?.let { r ->
+                val shareList = shares.filter { it.value > 0 }
+                    .map { ExpenseShare(expenseId = 0, donorId = it.key, amount = it.value) }
+                // يُسجَّل كصرف فعلي يخصم من أرصدة المتبرعين ويظهر في المصروفات
+                repo.addExpenseWithShares(
+                    Expense(title = r.name, amount = amount, notes = notes.trim(), date = date),
+                    shareList
+                )
+                // سجل دفعات الالتزام
+                repo.addRecurringPayment(RecurringPayment(recurringId = id, amount = amount, notes = notes.trim(), date = date))
+                repo.updateRecurring(r.copy(nextDueDate = com.sadaqat.app.util.nextDueDate(r.nextDueDate, r.frequency)))
+                reminderScheduler?.invoke()
+                triggerAutoBackup()
+            }
+        }
+
+    suspend fun recurringNameAndAmount(id: Long): Pair<String, Double>? =
+        repo.recurringOnce(id)?.let { it.name to it.amount }
+
     fun deleteRecurringPayment(payment: RecurringPayment) = viewModelScope.launch {
         repo.deleteRecurringPayment(payment); triggerAutoBackup()
     }

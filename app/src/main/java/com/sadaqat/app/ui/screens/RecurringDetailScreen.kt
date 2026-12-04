@@ -62,7 +62,6 @@ fun RecurringDetailScreen(vm: AppViewModel, nav: NavController, id: Long) {
     val payments by vm.recurringPayments(id).collectAsState(initial = emptyList())
     val totalPaid by vm.recurringTotalPaid(id).collectAsState(initial = 0.0)
 
-    var showPaid by remember { mutableStateOf(false) }
     var showDelete by remember { mutableStateOf(false) }
 
     val r = item
@@ -117,8 +116,8 @@ fun RecurringDetailScreen(vm: AppViewModel, nav: NavController, id: Long) {
                 }
                 if (r.active) {
                     item {
-                        Button(onClick = { showPaid = true }, modifier = Modifier.fillMaxWidth().height(50.dp)) {
-                            Icon(Icons.Filled.CheckCircle, null); Spacer(Modifier.size(8.dp)); Text("تسجيل دفعة جديدة")
+                        Button(onClick = { nav.navigate(Screen.PayRecurring.create(id)) }, modifier = Modifier.fillMaxWidth().height(50.dp)) {
+                            Icon(Icons.Filled.CheckCircle, null); Spacer(Modifier.size(8.dp)); Text("تسجيل دفعة (خصم من الأرصدة)")
                         }
                     }
                 }
@@ -135,14 +134,6 @@ fun RecurringDetailScreen(vm: AppViewModel, nav: NavController, id: Long) {
             }
             item { Spacer(Modifier.height(16.dp)) }
         }
-    }
-
-    if (showPaid && r != null) {
-        MarkPaidDialog(
-            defaultAmount = r.amount,
-            onConfirm = { amt, notes, date -> vm.markRecurringPaid(id, amt, notes, date); showPaid = false },
-            onDismiss = { showPaid = false }
-        )
     }
 
     if (showDelete && r != null) {

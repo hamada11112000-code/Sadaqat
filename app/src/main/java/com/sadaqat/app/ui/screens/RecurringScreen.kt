@@ -95,7 +95,7 @@ fun RecurringScreen(vm: AppViewModel, nav: NavController) {
                     RecurringCard(
                         r,
                         onClick = { nav.navigate(Screen.RecurringDetail.create(r.id)) },
-                        onPaid = { amt, notes, date -> vm.markRecurringPaid(r.id, amt, notes, date) }
+                        onPay = { nav.navigate(Screen.PayRecurring.create(r.id)) }
                     )
                 }
             }
@@ -107,11 +107,10 @@ fun RecurringScreen(vm: AppViewModel, nav: NavController) {
 fun RecurringCard(
     r: RecurringDonation,
     onClick: () -> Unit,
-    onPaid: (Double, String, Long) -> Unit
+    onPay: () -> Unit
 ) {
     val color = donorColor(r.colorIndex)
     val days = daysUntil(r.nextDueDate)
-    var showPaid by remember { mutableStateOf(false) }
 
     val (dueText, dueColor) = when {
         !r.active -> "موقوف" to MaterialTheme.colorScheme.onSurfaceVariant
@@ -149,7 +148,7 @@ fun RecurringCard(
                 Pill(dueText, dueColor.copy(alpha = 0.15f), textColor = dueColor)
                 Spacer(Modifier.weight(1f))
                 if (r.active) {
-                    androidx.compose.material3.FilledTonalButton(onClick = { showPaid = true }) {
+                    androidx.compose.material3.FilledTonalButton(onClick = onPay) {
                         Icon(Icons.Filled.CheckCircle, null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.size(6.dp))
                         Text("تم الدفع")
@@ -157,14 +156,6 @@ fun RecurringCard(
                 }
             }
         }
-    }
-
-    if (showPaid) {
-        MarkPaidDialog(
-            defaultAmount = r.amount,
-            onConfirm = { amt, notes, date -> onPaid(amt, notes, date); showPaid = false },
-            onDismiss = { showPaid = false }
-        )
     }
 }
 
