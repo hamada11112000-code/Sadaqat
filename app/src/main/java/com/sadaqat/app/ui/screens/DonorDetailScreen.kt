@@ -108,7 +108,7 @@ fun DonorDetailScreen(vm: AppViewModel, nav: NavController, donorId: Long) {
         }
     ) { padding ->
         LazyColumn(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(padding),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {

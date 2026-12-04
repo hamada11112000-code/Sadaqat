@@ -104,7 +104,7 @@ fun AddExpenseScreen(vm: AppViewModel, nav: NavController, recurringId: Long = 0
         topBar = { SadaqatTopBar(if (isRecurringPay) "تسجيل دفعة دورية" else "صرف جديد", onBack = { nav.popBackStack() }) }
     ) { padding ->
         LazyColumn(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().padding(padding),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
