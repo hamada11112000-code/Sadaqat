@@ -194,14 +194,40 @@ fun AddExpenseScreen(vm: AppViewModel, nav: NavController) {
             }
 
             item {
+                // لو خانة البند فاضية نستخدم الملاحظات كبند (راحة للمستخدم)
+                val effectiveTitle = title.trim().ifBlank { notes.trim() }
+                val canSave = balanced && effectiveTitle.isNotBlank()
+                // سبب تعطيل الزر (لتوضيح الناقص للمستخدم)
+                val reason = when {
+                    effectiveTitle.isBlank() -> "اكتب بند الصرف أولاً (مثل: ميكروفون مسجد)"
+                    amount <= 0 -> "أدخل إجمالي المبلغ"
+                    selectedIds.isEmpty() -> "اختر مَن يشارك في الصرف"
+                    remaining > 0.01 -> "باقي ${formatMoney(remaining)} — وزّعه على المشاركين أو اضغط «توزيع بالتساوي»"
+                    remaining < -0.01 -> "مجموع الأسهم أكبر من المبلغ بـ ${formatMoney(-remaining)}"
+                    else -> null
+                }
+                if (!canSave && reason != null) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = WarningAmber.copy(alpha = 0.15f),
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
+                    ) {
+                        Text(
+                            reason,
+                            color = WarningAmber,
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                        )
+                    }
+                }
                 Button(
                     onClick = {
                         val map = selectedIds.associateWith { (shares[it]?.toDoubleOrNull() ?: 0.0) }
                             .filterValues { it > 0 }
-                        vm.addExpense(title, amount, notes, date, map)
+                        vm.addExpense(effectiveTitle, amount, notes, date, map)
                         nav.popBackStack()
                     },
-                    enabled = balanced && title.isNotBlank(),
+                    enabled = canSave,
                     modifier = Modifier.fillMaxWidth().height(52.dp)
                 ) {
                     Icon(Icons.Filled.Check, null)
