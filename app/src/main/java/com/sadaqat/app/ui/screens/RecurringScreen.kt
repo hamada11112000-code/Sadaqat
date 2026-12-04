@@ -21,6 +21,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -149,9 +150,9 @@ fun RecurringCard(
                 Spacer(Modifier.weight(1f))
                 if (r.active) {
                     androidx.compose.material3.FilledTonalButton(onClick = onPay) {
-                        Icon(Icons.Filled.CheckCircle, null, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Filled.Payments, null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.size(6.dp))
-                        Text("تم الدفع")
+                        Text("تسجيل دفعة")
                     }
                 }
             }
