@@ -72,6 +72,7 @@ class BackupManager(
                         .put("title", c.getString(c.getColumnIndexOrThrow("title")))
                         .put("amount", c.getDouble(c.getColumnIndexOrThrow("amount")))
                         .put("notes", c.getString(c.getColumnIndexOrThrow("notes")))
+                        .put("archived", c.getInt(c.getColumnIndexOrThrow("archived")))
                         .put("date", c.getLong(c.getColumnIndexOrThrow("date")))
                 )
             }
@@ -251,6 +252,7 @@ class BackupManager(
                         title = o.getString("title"),
                         amount = o.getDouble("amount"),
                         notes = o.optString("notes", ""),
+                        archived = o.optInt("archived", 0) == 1,
                         date = o.getLong("date")
                     )
                 )

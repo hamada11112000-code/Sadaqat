@@ -13,5 +13,7 @@ data class Expense(
     val title: String,
     val amount: Double,
     val notes: String = "",
+    /** محذوف من القائمة دون إرجاع المبلغ (يبقى مخصوماً كمصروف فعلي). */
+    val archived: Boolean = false,
     val date: Long = System.currentTimeMillis()
 )

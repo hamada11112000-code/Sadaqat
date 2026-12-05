@@ -210,16 +210,12 @@ internal fun ExpenseCard(
     }
 
     if (showDelete) {
-        AlertDialog(
-            onDismissRequest = { showDelete = false },
-            title = { Text("حذف الصرف") },
-            text = { Text("سيُحذف «${expense.title}» وتُعاد الأسهم إلى أرصدة المتبرعين.") },
-            confirmButton = {
-                TextButton(onClick = { vm.deleteExpense(expense); showDelete = false }) {
-                    Text("حذف", color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = { TextButton(onClick = { showDelete = false }) { Text("إلغاء") } }
+        DeleteExpenseDialog(
+            vm = vm,
+            expense = expense,
+            shares = shares,
+            donorMap = donorMap,
+            onDismiss = { showDelete = false }
         )
     }
 }

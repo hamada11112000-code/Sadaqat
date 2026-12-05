@@ -130,6 +130,10 @@ class AppViewModel(
     }
 
     fun deleteExpense(expense: Expense) = viewModelScope.launch { repo.deleteExpense(expense); triggerAutoBackup() }
+    fun archiveExpense(id: Long) = viewModelScope.launch { repo.archiveExpense(id); triggerAutoBackup() }
+    fun partialReturnExpense(expenseId: Long, keptByShareId: Map<Long, Double>) = viewModelScope.launch {
+        repo.partialReturnExpense(expenseId, keptByShareId); triggerAutoBackup()
+    }
     fun sharesForExpense(id: Long) = repo.sharesForExpense(id)
     fun expensesForMonth(year: Int, month: Int) = repo.expensesForMonth(year, month)
 

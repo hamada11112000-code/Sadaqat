@@ -22,6 +22,24 @@ interface ExpenseDao {
     @Delete
     suspend fun delete(expense: Expense)
 
+    @Query("UPDATE expenses SET archived = 1 WHERE id = :id")
+    suspend fun archive(id: Long)
+
+    @Query("UPDATE expenses SET amount = :amount WHERE id = :id")
+    suspend fun updateAmount(id: Long, amount: Double)
+
+    @Query("DELETE FROM expenses WHERE id = :id")
+    suspend fun deleteById(id: Long)
+
+    @Query("SELECT * FROM expense_shares WHERE expenseId = :expenseId")
+    suspend fun getSharesOnce(expenseId: Long): List<ExpenseShare>
+
+    @Query("UPDATE expense_shares SET amount = :amount WHERE id = :id")
+    suspend fun updateShareAmount(id: Long, amount: Double)
+
+    @Query("DELETE FROM expense_shares WHERE id = :id")
+    suspend fun deleteShareById(id: Long)
+
     /** إدراج مصروف مع أسهمه في عملية واحدة. */
     @Transaction
     suspend fun insertExpenseWithShares(expense: Expense, shares: List<ExpenseShare>) {
@@ -29,7 +47,7 @@ interface ExpenseDao {
         insertShares(shares.map { it.copy(expenseId = id) })
     }
 
-    @Query("SELECT * FROM expenses ORDER BY date DESC")
+    @Query("SELECT * FROM expenses WHERE archived = 0 ORDER BY date DESC")
     fun getAll(): Flow<List<Expense>>
 
     @Query("SELECT * FROM expense_shares WHERE expenseId = :expenseId")

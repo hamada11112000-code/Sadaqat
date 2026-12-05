@@ -47,7 +47,28 @@ class SadaqatRepository(private val db: SadaqatDatabase) {
     suspend fun addExpenseWithShares(expense: Expense, shares: List<ExpenseShare>) =
         expenseDao.insertExpenseWithShares(expense, shares)
     suspend fun deleteExpense(expense: Expense) = expenseDao.delete(expense)
+    suspend fun archiveExpense(id: Long) = expenseDao.archive(id)
     fun sharesForExpense(id: Long) = expenseDao.getSharesForExpense(id)
+
+    /**
+     * إرجاع جزئي: [keptByShareId] = المبلغ الذي يبقى مخصوماً لكل سهم.
+     * ما يُرجَع = قيمة السهم − المبلغ المتبقّي، ويُضاف تلقائياً لرصيد المتبرع.
+     */
+    suspend fun partialReturnExpense(expenseId: Long, keptByShareId: Map<Long, Double>) {
+        val shares = expenseDao.getSharesOnce(expenseId)
+        var newTotal = 0.0
+        for (s in shares) {
+            val kept = keptByShareId[s.id] ?: s.amount
+            if (kept <= 0.001) {
+                expenseDao.deleteShareById(s.id)
+            } else {
+                if (kept != s.amount) expenseDao.updateShareAmount(s.id, kept)
+                newTotal += kept
+            }
+        }
+        if (newTotal <= 0.001) expenseDao.deleteById(expenseId)
+        else expenseDao.updateAmount(expenseId, newTotal)
+    }
     fun expensesForMonth(year: Int, month: Int) = expenseDao.getExpensesForMonth(year, month)
 
     // ---- الأقسام ----
