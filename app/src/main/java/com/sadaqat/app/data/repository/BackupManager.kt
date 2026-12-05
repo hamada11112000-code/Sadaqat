@@ -156,6 +156,7 @@ class BackupManager(
                         .put("recurringId", c.getLong(c.getColumnIndexOrThrow("recurringId")))
                         .put("amount", c.getDouble(c.getColumnIndexOrThrow("amount")))
                         .put("notes", c.getString(c.getColumnIndexOrThrow("notes")))
+                        .put("expenseId", c.getLong(c.getColumnIndexOrThrow("expenseId")))
                         .put("date", c.getLong(c.getColumnIndexOrThrow("date")))
                 )
             }
@@ -336,6 +337,7 @@ class BackupManager(
                         recurringId = o.getLong("recurringId"),
                         amount = o.getDouble("amount"),
                         notes = o.optString("notes", ""),
+                        expenseId = o.optLong("expenseId", 0),
                         date = o.getLong("date")
                     )
                 )

@@ -56,7 +56,8 @@ fun DeleteExpenseDialog(
     expense: Expense,
     shares: List<ExpenseShare>,
     donorMap: Map<Long, Donor>,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    onActionDone: () -> Unit = {}
 ) {
     var partialMode by remember { mutableStateOf(false) }
     // المبلغ المُرجَع لكل سهم (نص) — الافتراضي كامل السهم
@@ -82,7 +83,7 @@ fun DeleteExpenseDialog(
                         color = PositiveGreen,
                         title = "إرجاع المبلغ بالكامل",
                         subtitle = "تُعاد الأسهم لأرصدة المتبرعين ويُحذف الصرف"
-                    ) { vm.deleteExpense(expense); onDismiss() }
+                    ) { vm.deleteExpense(expense); onActionDone(); onDismiss() }
                     Spacer(Modifier.height(8.dp))
                     OptionRow(
                         icon = Icons.Filled.Tune,
@@ -96,7 +97,7 @@ fun DeleteExpenseDialog(
                         color = NegativeRed,
                         title = "حذف بدون إرجاع",
                         subtitle = "يُخفى من القائمة ويبقى المبلغ مخصوماً (مصروف فعلي)"
-                    ) { vm.archiveExpense(expense.id); onDismiss() }
+                    ) { vm.archiveExpense(expense.id); onActionDone(); onDismiss() }
                 }
             },
             confirmButton = {},
@@ -157,6 +158,7 @@ fun DeleteExpenseDialog(
                         s.id to (s.amount - ret)
                     }
                     vm.partialReturnExpense(expense.id, keptByShareId)
+                    onActionDone()
                     onDismiss()
                 }) { Text("تأكيد الإرجاع", color = PositiveGreen) }
             },

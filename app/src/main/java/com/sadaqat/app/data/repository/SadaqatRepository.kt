@@ -44,8 +44,10 @@ class SadaqatRepository(private val db: SadaqatDatabase) {
     // ---- المصروفات ----
     val allExpenses = expenseDao.getAll()
     val monthlyTotals = expenseDao.getMonthlyTotals()
-    suspend fun addExpenseWithShares(expense: Expense, shares: List<ExpenseShare>) =
+    suspend fun addExpenseWithShares(expense: Expense, shares: List<ExpenseShare>): Long =
         expenseDao.insertExpenseWithShares(expense, shares)
+    suspend fun getExpenseOnce(id: Long) = expenseDao.getById(id)
+    suspend fun getSharesOnce(id: Long) = expenseDao.getSharesOnce(id)
     suspend fun deleteExpense(expense: Expense) = expenseDao.delete(expense)
     suspend fun archiveExpense(id: Long) = expenseDao.archive(id)
     fun sharesForExpense(id: Long) = expenseDao.getSharesForExpense(id)

@@ -55,5 +55,7 @@ data class RecurringPayment(
     val recurringId: Long,
     val amount: Double,
     val notes: String = "",
+    /** الصرف المرتبط بهذه الدفعة (لإتاحة خيارات الإرجاع عند الحذف). */
+    val expenseId: Long = 0,
     val date: Long = System.currentTimeMillis()
 )

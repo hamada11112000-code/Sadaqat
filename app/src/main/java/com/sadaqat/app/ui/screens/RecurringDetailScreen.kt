@@ -61,6 +61,8 @@ fun RecurringDetailScreen(vm: AppViewModel, nav: NavController, id: Long) {
     val item by vm.recurring(id).collectAsState(initial = null)
     val payments by vm.recurringPayments(id).collectAsState(initial = emptyList())
     val totalPaid by vm.recurringTotalPaid(id).collectAsState(initial = 0.0)
+    val donors by vm.donorsWithBalance.collectAsState()
+    val donorMap = donors.associate { it.donor.id to it.donor }
 
     var showDelete by remember { mutableStateOf(false) }
 
@@ -130,7 +132,7 @@ fun RecurringDetailScreen(vm: AppViewModel, nav: NavController, id: Long) {
                     Text("لا توجد دفعات مسجّلة بعد.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(4.dp))
                 }
             } else {
-                items(payments, key = { it.id }) { p -> PaymentRow(p) { vm.deleteRecurringPayment(p) } }
+                items(payments, key = { it.id }) { p -> PaymentRow(vm, p, donorMap) { vm.deleteRecurringPayment(p) } }
             }
             item { Spacer(Modifier.height(16.dp)) }
         }
@@ -152,8 +154,18 @@ fun RecurringDetailScreen(vm: AppViewModel, nav: NavController, id: Long) {
 }
 
 @Composable
-private fun PaymentRow(p: RecurringPayment, onDelete: () -> Unit) {
+private fun PaymentRow(
+    vm: AppViewModel,
+    p: RecurringPayment,
+    donorMap: Map<Long, com.sadaqat.app.data.model.Donor>,
+    onDelete: () -> Unit
+) {
     var confirm by remember { mutableStateOf(false) }
+    // عند وجود صرف مرتبط، نُحمّله مع أسهمه لعرض خيارات الإرجاع
+    var linkedExpense by remember { mutableStateOf<com.sadaqat.app.data.model.Expense?>(null) }
+    var linkedShares by remember { mutableStateOf<List<com.sadaqat.app.data.model.ExpenseShare>>(emptyList()) }
+    var loading by remember { mutableStateOf(false) }
+
     Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
         Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(modifier = Modifier.size(40.dp).clip(CircleShape).background(PositiveGreen.copy(alpha = 0.15f)), contentAlignment = Alignment.Center) {
@@ -169,13 +181,38 @@ private fun PaymentRow(p: RecurringPayment, onDelete: () -> Unit) {
             }
         }
     }
+
+    // لو في صرف مرتبط، نحمّله عند بدء الحذف
+    androidx.compose.runtime.LaunchedEffect(confirm) {
+        if (confirm && p.expenseId > 0 && linkedExpense == null && !loading) {
+            loading = true
+            linkedExpense = vm.getExpenseOnce(p.expenseId)
+            linkedShares = vm.getSharesOnceForExpense(p.expenseId)
+            loading = false
+        }
+    }
+
     if (confirm) {
-        AlertDialog(
-            onDismissRequest = { confirm = false },
-            title = { Text("حذف الدفعة") },
-            text = { Text("سيُحذف سجل هذه الدفعة.") },
-            confirmButton = { TextButton(onClick = { onDelete(); confirm = false }) { Text("حذف", color = MaterialTheme.colorScheme.error) } },
-            dismissButton = { TextButton(onClick = { confirm = false }) { Text("إلغاء") } }
-        )
+        val exp = linkedExpense
+        if (p.expenseId > 0 && exp != null) {
+            // نفس خيارات حذف الصرف + حذف سجل الدفعة
+            DeleteExpenseDialog(
+                vm = vm,
+                expense = exp,
+                shares = linkedShares,
+                donorMap = donorMap,
+                onDismiss = { confirm = false },
+                onActionDone = { onDelete() }
+            )
+        } else if (p.expenseId <= 0) {
+            // دفعة قديمة بدون ربط
+            AlertDialog(
+                onDismissRequest = { confirm = false },
+                title = { Text("حذف الدفعة") },
+                text = { Text("سيُحذف سجل هذه الدفعة فقط.") },
+                confirmButton = { TextButton(onClick = { onDelete(); confirm = false }) { Text("حذف", color = MaterialTheme.colorScheme.error) } },
+                dismissButton = { TextButton(onClick = { confirm = false }) { Text("إلغاء") } }
+            )
+        }
     }
 }

@@ -226,12 +226,12 @@ class AppViewModel(
                 val shareList = shares.filter { it.value > 0 }
                     .map { ExpenseShare(expenseId = 0, donorId = it.key, amount = it.value) }
                 // يُسجَّل كصرف فعلي يخصم من أرصدة المتبرعين ويظهر في المصروفات
-                repo.addExpenseWithShares(
+                val expenseId = repo.addExpenseWithShares(
                     Expense(title = r.name, amount = amount, notes = notes.trim(), date = date),
                     shareList
                 )
-                // سجل دفعات الالتزام
-                repo.addRecurringPayment(RecurringPayment(recurringId = id, amount = amount, notes = notes.trim(), date = date))
+                // سجل دفعات الالتزام مرتبطاً بالصرف (لإتاحة خيارات الإرجاع عند الحذف)
+                repo.addRecurringPayment(RecurringPayment(recurringId = id, amount = amount, notes = notes.trim(), expenseId = expenseId, date = date))
                 repo.updateRecurring(r.copy(nextDueDate = com.sadaqat.app.util.nextDueDate(r.nextDueDate, r.frequency)))
                 reminderScheduler?.invoke()
                 triggerAutoBackup()
@@ -244,6 +244,9 @@ class AppViewModel(
     fun deleteRecurringPayment(payment: RecurringPayment) = viewModelScope.launch {
         repo.deleteRecurringPayment(payment); triggerAutoBackup()
     }
+
+    suspend fun getExpenseOnce(id: Long) = repo.getExpenseOnce(id)
+    suspend fun getSharesOnceForExpense(id: Long) = repo.getSharesOnce(id)
 
     /** يُضبط من MainActivity لإعادة جدولة الإشعارات بعد أي تغيير. */
     var reminderScheduler: (() -> Unit)? = null

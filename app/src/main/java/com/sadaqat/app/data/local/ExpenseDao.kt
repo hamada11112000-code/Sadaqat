@@ -40,12 +40,16 @@ interface ExpenseDao {
     @Query("DELETE FROM expense_shares WHERE id = :id")
     suspend fun deleteShareById(id: Long)
 
-    /** إدراج مصروف مع أسهمه في عملية واحدة. */
+    /** إدراج مصروف مع أسهمه في عملية واحدة. يعيد معرّف المصروف. */
     @Transaction
-    suspend fun insertExpenseWithShares(expense: Expense, shares: List<ExpenseShare>) {
+    suspend fun insertExpenseWithShares(expense: Expense, shares: List<ExpenseShare>): Long {
         val id = insertExpense(expense)
         insertShares(shares.map { it.copy(expenseId = id) })
+        return id
     }
+
+    @Query("SELECT * FROM expenses WHERE id = :id")
+    suspend fun getById(id: Long): Expense?
 
     @Query("SELECT * FROM expenses WHERE archived = 0 ORDER BY date DESC")
     fun getAll(): Flow<List<Expense>>
