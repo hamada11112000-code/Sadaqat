@@ -172,6 +172,8 @@ class BackupManager(
      */
     suspend fun writeAutoBackupToTree(treeUriString: String): Boolean = withContext(Dispatchers.IO) {
         runCatching {
+            // حماية: لا نكتب نسخة فارغة فوق نسخة سليمة أبداً
+            if (!hasData()) return@runCatching false
             val treeUri = Uri.parse(treeUriString)
             val dir = androidx.documentfile.provider.DocumentFile.fromTreeUri(context, treeUri)
                 ?: return@runCatching false
@@ -206,7 +208,12 @@ class BackupManager(
             val text = context.contentResolver.openInputStream(uri)?.use { input ->
                 input.readBytes().toString(Charsets.UTF_8)
             } ?: return@runCatching -1
+            importJson(text)
+        }.getOrDefault(-1)
+    }
 
+    /** يستورد نسخة من نص JSON ويستبدل كل البيانات. يعيد عدد المتبرعين. */
+    private suspend fun importJson(text: String): Int {
             val root = JSONObject(text)
             // مسح البيانات الحالية (CASCADE يحذف المرتبط)
             db.clearAllTables()
@@ -343,7 +350,62 @@ class BackupManager(
                 )
             }
 
-            donors.length()
-        }.getOrDefault(-1)
+            return donors.length()
+    }
+
+    // ============ شبكة الأمان: نسخ احتياطية داخلية تلقائية ============
+    // تُحفظ داخل التطبيق وتنجو حتى لو أُعيد إنشاء قاعدة البيانات.
+
+    private val snapshotDir: java.io.File
+        get() = java.io.File(context.filesDir, "snapshots").apply { mkdirs() }
+
+    /** هل يوجد أي بيانات فعلية في القاعدة؟ */
+    suspend fun hasData(): Boolean = withContext(Dispatchers.IO) {
+        runCatching {
+            var count = 0
+            db.query(
+                "SELECT (SELECT COUNT(*) FROM donors)+(SELECT COUNT(*) FROM expenses)" +
+                    "+(SELECT COUNT(*) FROM recurring_donations)+(SELECT COUNT(*) FROM sections)" +
+                    "+(SELECT COUNT(*) FROM cases) AS c", null
+            ).use { c -> if (c.moveToFirst()) count = c.getInt(0) }
+            count > 0
+        }.getOrDefault(false)
+    }
+
+    /** يحدّث النسخة الداخلية الأحدث (مع كل تغيير)؛ لا يكتب إن كانت القاعدة فارغة. */
+    suspend fun writeLatestSnapshot() = withContext(Dispatchers.IO) {
+        runCatching {
+            if (!hasData()) return@runCatching
+            java.io.File(snapshotDir, "latest.json").writeText(exportToJson(), Charsets.UTF_8)
+        }
+    }
+
+    /** يحفظ لقطة مؤرّخة عند بدء التطبيق ويبقي آخر 10 فقط. */
+    suspend fun rotateDatedSnapshot() = withContext(Dispatchers.IO) {
+        runCatching {
+            if (!hasData()) return@runCatching
+            val name = "snap_${System.currentTimeMillis()}.json"
+            java.io.File(snapshotDir, name).writeText(exportToJson(), Charsets.UTF_8)
+            snapshotDir.listFiles { f -> f.name.startsWith("snap_") }
+                ?.sortedBy { it.lastModified() }
+                ?.dropLast(10)
+                ?.forEach { it.delete() }
+        }
+    }
+
+    /** أحدث نسخة داخلية تحتوي بيانات، إن وُجدت. */
+    fun latestSnapshotFile(): java.io.File? {
+        val f = java.io.File(snapshotDir, "latest.json")
+        return if (f.exists() && f.length() > 10) f else null
+    }
+
+    /** كل النسخ الداخلية (الأحدث أولاً). */
+    fun listSnapshots(): List<java.io.File> =
+        snapshotDir.listFiles { f -> f.name.endsWith(".json") }
+            ?.sortedByDescending { it.lastModified() } ?: emptyList()
+
+    /** يسترجع من ملف داخلي. يعيد عدد المتبرعين أو -1. */
+    suspend fun importFromFile(file: java.io.File): Int = withContext(Dispatchers.IO) {
+        runCatching { importJson(file.readText(Charsets.UTF_8)) }.getOrDefault(-1)
     }
 }

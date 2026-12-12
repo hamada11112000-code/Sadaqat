@@ -12,7 +12,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -78,6 +80,7 @@ fun SettingsScreen(vm: AppViewModel, nav: NavController) {
 
     var message by remember { mutableStateOf<String?>(null) }
     var showPinDialog by remember { mutableStateOf(false) }
+    var showSnapshots by remember { mutableStateOf(false) }
 
     val autoBackupLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocumentTree()
@@ -273,6 +276,29 @@ fun SettingsScreen(vm: AppViewModel, nav: NavController) {
                         }
                     )
                 }
+
+                Spacer(Modifier.height(16.dp))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
+                Spacer(Modifier.height(12.dp))
+
+                // النسخ الداخلية التلقائية (شبكة أمان)
+                val snapshots = remember { vm.listSnapshots() }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("نسخ أمان داخلية", style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            if (snapshots.isEmpty()) "تُحفظ تلقائياً داخل التطبيق لحمايتك"
+                            else "${snapshots.size} نسخة محفوظة داخل التطبيق",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    if (snapshots.isNotEmpty()) {
+                        androidx.compose.material3.OutlinedButton(onClick = { showSnapshots = true }) {
+                            Text("استعادة")
+                        }
+                    }
+                }
             }
 
             Text(
@@ -282,6 +308,51 @@ fun SettingsScreen(vm: AppViewModel, nav: NavController) {
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
             )
         }
+    }
+
+    if (showSnapshots) {
+        val snaps = remember { vm.listSnapshots() }
+        AlertDialog(
+            onDismissRequest = { showSnapshots = false },
+            title = { Text("استعادة نسخة داخلية") },
+            text = {
+                Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
+                    Text(
+                        "اختر نسخة للرجوع إليها (ستستبدل البيانات الحالية).",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    snaps.forEach { f ->
+                        Surface(
+                            shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).clickable {
+                                scope.launch {
+                                    val n = vm.restoreSnapshot(f)
+                                    showSnapshots = false
+                                    message = if (n >= 0) "تم استرجاع البيانات ($n متبرع)" else "تعذّر الاسترجاع"
+                                }
+                            }
+                        ) {
+                            Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Filled.Restore, null, tint = MaterialTheme.colorScheme.primary)
+                                Spacer(Modifier.width(10.dp))
+                                Column {
+                                    Text(
+                                        if (f.name == "latest.json") "الأحدث" else "نسخة",
+                                        style = MaterialTheme.typography.titleSmall
+                                    )
+                                    Text(formatDate(f.lastModified()), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = { TextButton(onClick = { showSnapshots = false }) { Text("إغلاق") } }
+        )
     }
 
     if (showPinDialog) {

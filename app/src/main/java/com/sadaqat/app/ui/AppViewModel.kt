@@ -17,6 +17,7 @@ import com.sadaqat.app.data.repository.BackupManager
 import com.sadaqat.app.data.repository.SadaqatRepository
 import com.sadaqat.app.data.repository.SettingsManager
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -268,14 +269,44 @@ class AppViewModel(
 
     fun disableAutoBackup() = viewModelScope.launch { settings.clearAutoBackup() }
 
-    /** يكتب نسخة تلقائية إلى المجلد المختار إن كان النسخ التلقائي مفعّلاً. */
+    /** يكتب نسخة تلقائية (داخلية دائماً + للمجلد المختار إن فُعّل). */
     fun triggerAutoBackup() = viewModelScope.launch {
+        backup.writeLatestSnapshot()   // شبكة أمان داخلية دائمة
         val uri = settings.autoBackupTreeUriOnce()
         if (uri != null) {
             val ok = backup.writeAutoBackupToTree(uri)
             if (ok) settings.setLastBackupAt(System.currentTimeMillis())
         }
     }
+
+    // ---- شبكة الأمان الداخلية ----
+    private val _recoverable = kotlinx.coroutines.flow.MutableStateFlow(false)
+    val recoverable = _recoverable.asStateFlow()
+    private var recoverFile: java.io.File? = null
+
+    init {
+        viewModelScope.launch {
+            if (backup.hasData()) {
+                backup.writeLatestSnapshot()
+                backup.rotateDatedSnapshot()
+            } else {
+                val f = backup.latestSnapshotFile()
+                if (f != null) {
+                    recoverFile = f
+                    _recoverable.value = true
+                }
+            }
+        }
+    }
+
+    fun restoreRecoverable() = viewModelScope.launch {
+        recoverFile?.let { backup.importFromFile(it) }
+        _recoverable.value = false
+    }
+    fun dismissRecoverable() { _recoverable.value = false }
+
+    fun listSnapshots(): List<java.io.File> = backup.listSnapshots()
+    suspend fun restoreSnapshot(file: java.io.File): Int = backup.importFromFile(file)
 
     companion object {
         fun factory(app: SadaqatApp) = object : ViewModelProvider.Factory {

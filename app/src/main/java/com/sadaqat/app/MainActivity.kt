@@ -116,6 +116,30 @@ private fun AppRoot(vm: AppViewModel, deepLinkPayId: Long = 0L) {
     // نسخة احتياطية تلقائية عند فتح التطبيق (إن كانت مفعّلة)
     androidx.compose.runtime.LaunchedEffect(Unit) { vm.triggerAutoBackup() }
 
+    // عرض استعادة إن وُجدت نسخة داخلية والقاعدة فارغة (شبكة أمان)
+    val recoverable by vm.recoverable.collectAsState()
+    if (recoverable) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { },
+            title = { androidx.compose.material3.Text("استعادة بياناتك") },
+            text = {
+                androidx.compose.material3.Text(
+                    "وجدنا نسخة احتياطية داخلية لبياناتك. يبدو أنها فُقدت من القاعدة — هل تريد استعادتها الآن؟"
+                )
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = { vm.restoreRecoverable() }) {
+                    androidx.compose.material3.Text("استعادة")
+                }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { vm.dismissRecoverable() }) {
+                    androidx.compose.material3.Text("ليس الآن")
+                }
+            }
+        )
+    }
+
     // لو القفل مفعّل ولسه ما اتفتحش -> شاشة القفل
     if (lockEnabled && !unlocked) {
         LockScreen(vm = vm, onUnlocked = { unlocked = true })
