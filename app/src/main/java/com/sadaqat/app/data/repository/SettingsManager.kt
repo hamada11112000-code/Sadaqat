@@ -30,6 +30,8 @@ class SettingsManager(private val context: Context) {
         val FONT = intPreferencesKey("font")
         val CURRENCY = stringPreferencesKey("currency")
         val ARABIC_DIGITS = booleanPreferencesKey("arabic_digits")
+        val PERIODIC_DAYS = intPreferencesKey("periodic_days")      // 0=معطّل
+        val LAST_PERIODIC_AT = longPreferencesKey("last_periodic_at")
     }
 
     val darkMode: Flow<Int> = context.dataStore.data.map { it[Keys.DARK_MODE] ?: 0 }
@@ -37,6 +39,7 @@ class SettingsManager(private val context: Context) {
     val font: Flow<Int> = context.dataStore.data.map { it[Keys.FONT] ?: 0 }
     val currency: Flow<String> = context.dataStore.data.map { it[Keys.CURRENCY] ?: "ج.م" }
     val arabicDigits: Flow<Boolean> = context.dataStore.data.map { it[Keys.ARABIC_DIGITS] ?: true }
+    val periodicDays: Flow<Int> = context.dataStore.data.map { it[Keys.PERIODIC_DAYS] ?: 0 }
     val lockEnabled: Flow<Boolean> = context.dataStore.data.map { it[Keys.LOCK_ENABLED] ?: false }
 
     val autoBackupEnabled: Flow<Boolean> =
@@ -57,6 +60,18 @@ class SettingsManager(private val context: Context) {
 
     suspend fun setArabicDigits(enabled: Boolean) =
         context.dataStore.edit { it[Keys.ARABIC_DIGITS] = enabled }
+
+    suspend fun setPeriodicDays(days: Int) =
+        context.dataStore.edit { it[Keys.PERIODIC_DAYS] = days }
+
+    suspend fun periodicDaysOnce(): Int =
+        context.dataStore.data.first()[Keys.PERIODIC_DAYS] ?: 0
+
+    suspend fun lastPeriodicAtOnce(): Long =
+        context.dataStore.data.first()[Keys.LAST_PERIODIC_AT] ?: 0L
+
+    suspend fun setLastPeriodicAt(time: Long) =
+        context.dataStore.edit { it[Keys.LAST_PERIODIC_AT] = time }
 
     suspend fun setLockEnabled(enabled: Boolean) =
         context.dataStore.edit { it[Keys.LOCK_ENABLED] = enabled }

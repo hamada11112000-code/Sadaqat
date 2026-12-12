@@ -64,7 +64,7 @@ import com.sadaqat.app.util.backupFileName
 import com.sadaqat.app.util.formatDate
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(vm: AppViewModel, nav: NavController) {
     val darkMode by vm.darkMode.collectAsState()
@@ -75,6 +75,7 @@ fun SettingsScreen(vm: AppViewModel, nav: NavController) {
     val lockEnabled by vm.lockEnabled.collectAsState()
     val autoBackup by vm.autoBackupEnabled.collectAsState()
     val lastBackupAt by vm.lastBackupAt.collectAsState()
+    val periodicDays by vm.periodicDays.collectAsState()
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
@@ -275,6 +276,30 @@ fun SettingsScreen(vm: AppViewModel, nav: NavController) {
                             if (on) autoBackupLauncher.launch(null) else vm.disableAutoBackup()
                         }
                     )
+                }
+
+                // نسخة دورية مؤرّخة (تحتاج تفعيل المجلد)
+                if (autoBackup) {
+                    Spacer(Modifier.height(12.dp))
+                    Text("نسخة دورية مؤرّخة (محفوظة بتاريخها)", style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        "تُحفظ نسخة جديدة في المجلد كل فترة دون حذف السابقة (آخر 12 نسخة).",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    androidx.compose.foundation.layout.FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        listOf(0 to "معطّل", 1 to "يومي", 3 to "كل 3 أيام", 7 to "أسبوعي", 30 to "شهري").forEach { (d, label) ->
+                            androidx.compose.material3.FilterChip(
+                                selected = periodicDays == d,
+                                onClick = { vm.setPeriodicDays(d) },
+                                label = { Text(label) }
+                            )
+                        }
+                    }
                 }
 
                 Spacer(Modifier.height(16.dp))

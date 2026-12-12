@@ -188,6 +188,31 @@ class BackupManager(
         }.getOrDefault(false)
     }
 
+    /**
+     * يكتب نسخة مؤرّخة (لا تدهس السابقة) في المجلد المختار، ويبقي آخر 12 نسخة دورية.
+     * للنسخ الاحتياطي الدوري التلقائي.
+     */
+    suspend fun writeDatedBackupToTree(treeUriString: String): Boolean = withContext(Dispatchers.IO) {
+        runCatching {
+            if (!hasData()) return@runCatching false
+            val treeUri = Uri.parse(treeUriString)
+            val dir = androidx.documentfile.provider.DocumentFile.fromTreeUri(context, treeUri)
+                ?: return@runCatching false
+            val sdf = java.text.SimpleDateFormat("yyyy-MM-dd_HHmm", java.util.Locale.US)
+            val name = "sadaqat_${sdf.format(java.util.Date())}.json"
+            val file = dir.createFile("application/json", name) ?: return@runCatching false
+            val json = exportToJson()
+            context.contentResolver.openOutputStream(file.uri)?.use { it.write(json.toByteArray(Charsets.UTF_8)) }
+            // إبقاء آخر 12 نسخة دورية فقط
+            dir.listFiles()
+                .filter { it.name?.startsWith("sadaqat_") == true && it.name?.endsWith(".json") == true }
+                .sortedBy { it.lastModified() }
+                .dropLast(12)
+                .forEach { it.delete() }
+            true
+        }.getOrDefault(false)
+    }
+
     /** يكتب النسخة الاحتياطية إلى ملف اختاره المستخدم. */
     suspend fun exportToUri(uri: Uri): Boolean = withContext(Dispatchers.IO) {
         runCatching {

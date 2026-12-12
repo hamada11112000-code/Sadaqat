@@ -269,14 +269,32 @@ class AppViewModel(
 
     fun disableAutoBackup() = viewModelScope.launch { settings.clearAutoBackup() }
 
-    /** يكتب نسخة تلقائية (داخلية دائماً + للمجلد المختار إن فُعّل). */
+    /** يكتب نسخة تلقائية (داخلية دائماً + للمجلد المختار إن فُعّل + دورية مؤرّخة). */
     fun triggerAutoBackup() = viewModelScope.launch {
         backup.writeLatestSnapshot()   // شبكة أمان داخلية دائمة
         val uri = settings.autoBackupTreeUriOnce()
         if (uri != null) {
             val ok = backup.writeAutoBackupToTree(uri)
             if (ok) settings.setLastBackupAt(System.currentTimeMillis())
+
+            // نسخة دورية مؤرّخة (لا تدهس السابقة)
+            val days = settings.periodicDaysOnce()
+            if (days > 0) {
+                val last = settings.lastPeriodicAtOnce()
+                val dueMs = days.toLong() * 24 * 60 * 60 * 1000
+                if (System.currentTimeMillis() - last >= dueMs) {
+                    if (backup.writeDatedBackupToTree(uri)) {
+                        settings.setLastPeriodicAt(System.currentTimeMillis())
+                    }
+                }
+            }
         }
+    }
+
+    val periodicDays = settings.periodicDays.stateIn(viewModelScope, SharingStarted.Eagerly, 0)
+    fun setPeriodicDays(days: Int) = viewModelScope.launch {
+        settings.setPeriodicDays(days)
+        triggerAutoBackup()
     }
 
     // ---- شبكة الأمان الداخلية ----
