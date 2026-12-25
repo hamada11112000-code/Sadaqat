@@ -21,6 +21,14 @@ private val Context.dataStore by preferencesDataStore(name = "sadaqat_settings")
  */
 class SettingsManager(private val context: Context) {
 
+    // تخزين متزامن لإعدادات الثيم — يُقرأ فوراً عند البدء لمنع وميض الثيم
+    private val themeBoot = context.getSharedPreferences("theme_boot", Context.MODE_PRIVATE)
+    fun bootDarkMode(): Int = themeBoot.getInt("dark_mode", 0)
+    fun bootPalette(): Int = themeBoot.getInt("palette", 0)
+    fun bootFont(): Int = themeBoot.getInt("font", 0)
+    fun bootBalance(): Double = themeBoot.getFloat("last_balance", 0f).toDouble()
+    fun setBootBalance(v: Double) = themeBoot.edit().putFloat("last_balance", v.toFloat()).apply()
+
     private object Keys {
         val DARK_MODE = intPreferencesKey("dark_mode")      // 0=نظام، 1=فاتح، 2=داكن
         val PALETTE = intPreferencesKey("palette")          // فهرس درجة الألوان
@@ -46,14 +54,20 @@ class SettingsManager(private val context: Context) {
         context.dataStore.data.map { !it[Keys.AUTO_BACKUP_URI].isNullOrEmpty() }
     val lastBackupAt: Flow<Long> = context.dataStore.data.map { it[Keys.LAST_BACKUP_AT] ?: 0L }
 
-    suspend fun setDarkMode(mode: Int) =
+    suspend fun setDarkMode(mode: Int) {
+        themeBoot.edit().putInt("dark_mode", mode).apply()
         context.dataStore.edit { it[Keys.DARK_MODE] = mode }
+    }
 
-    suspend fun setPalette(index: Int) =
+    suspend fun setPalette(index: Int) {
+        themeBoot.edit().putInt("palette", index).apply()
         context.dataStore.edit { it[Keys.PALETTE] = index }
+    }
 
-    suspend fun setFont(index: Int) =
+    suspend fun setFont(index: Int) {
+        themeBoot.edit().putInt("font", index).apply()
         context.dataStore.edit { it[Keys.FONT] = index }
+    }
 
     suspend fun setCurrency(symbol: String) =
         context.dataStore.edit { it[Keys.CURRENCY] = symbol }

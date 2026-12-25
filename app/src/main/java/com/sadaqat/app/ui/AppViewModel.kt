@@ -18,6 +18,7 @@ import com.sadaqat.app.data.repository.SadaqatRepository
 import com.sadaqat.app.data.repository.SettingsManager
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -28,9 +29,10 @@ class AppViewModel(
 ) : ViewModel() {
 
     // ---- الإعدادات ----
-    val darkMode = settings.darkMode.stateIn(viewModelScope, SharingStarted.Eagerly, 0)
-    val palette = settings.palette.stateIn(viewModelScope, SharingStarted.Eagerly, 0)
-    val font = settings.font.stateIn(viewModelScope, SharingStarted.Eagerly, 0)
+    // القيم الأولية من التخزين المتزامن لمنع وميض الثيم عند البدء
+    val darkMode = settings.darkMode.stateIn(viewModelScope, SharingStarted.Eagerly, settings.bootDarkMode())
+    val palette = settings.palette.stateIn(viewModelScope, SharingStarted.Eagerly, settings.bootPalette())
+    val font = settings.font.stateIn(viewModelScope, SharingStarted.Eagerly, settings.bootFont())
     val currency = settings.currency.stateIn(viewModelScope, SharingStarted.Eagerly, "ج.م")
     val arabicDigits = settings.arabicDigits.stateIn(viewModelScope, SharingStarted.Eagerly, true)
     val lockEnabled = settings.lockEnabled.stateIn(viewModelScope, SharingStarted.Eagerly, false)
@@ -59,8 +61,10 @@ class AppViewModel(
     }
 
     // ---- الملخّصات ----
+    // يعرض آخر رصيد معروف فوراً (يُخزَّن متزامناً) لمنع وميض الصفر عند البدء
     val availableBalance = repo.availableBalance
-        .stateIn(viewModelScope, SharingStarted.Eagerly, 0.0)
+        .onEach { settings.setBootBalance(it) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, settings.bootBalance())
     val totalDonations = repo.totalDonations
         .stateIn(viewModelScope, SharingStarted.Eagerly, 0.0)
     val totalExpenses = repo.totalExpenses

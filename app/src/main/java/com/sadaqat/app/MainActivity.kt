@@ -22,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -57,11 +58,29 @@ import com.sadaqat.app.ui.theme.SadaqatTheme
 
 class MainActivity : ComponentActivity() {
 
+    /** يضبط خلفية النافذة فوراً حسب الثيم المحفوظ (قبل رسم Compose) لمنع الوميض. */
+    private fun applyBootBackground() {
+        val sp = getSharedPreferences("theme_boot", MODE_PRIVATE)
+        val darkMode = sp.getInt("dark_mode", 0)
+        val paletteIdx = sp.getInt("palette", 0)
+        val nightMask = resources.configuration.uiMode and
+            android.content.res.Configuration.UI_MODE_NIGHT_MASK
+        val isDark = when (darkMode) {
+            1 -> false
+            2 -> true
+            else -> nightMask == android.content.res.Configuration.UI_MODE_NIGHT_YES
+        }
+        val p = com.sadaqat.app.ui.theme.paletteAt(paletteIdx)
+        val bg = if (isDark) p.darkBackground else p.lightBackground
+        window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(bg.toArgb()))
+    }
+
     private val notifPermissionLauncher =
         registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        applyBootBackground()   // منع وميض الخلفية البيضاء قبل رسم Compose
         enableEdgeToEdge()
         val app = application as SadaqatApp
 
