@@ -21,5 +21,8 @@ class SadaqatApp : Application() {
         repository = SadaqatRepository(db)
         settings = SettingsManager(this)
         backup = BackupManager(this, db)
+
+        // نسخ إعدادات الثيم للتخزين المتزامن قبل رسم أي واجهة (يمنع وميض الثيم)
+        settings.syncThemeBootBlocking()
     }
 }

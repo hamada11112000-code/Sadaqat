@@ -26,6 +26,24 @@ class SettingsManager(private val context: Context) {
     fun bootDarkMode(): Int = themeBoot.getInt("dark_mode", 0)
     fun bootPalette(): Int = themeBoot.getInt("palette", 0)
     fun bootFont(): Int = themeBoot.getInt("font", 0)
+
+    /**
+     * ينسخ إعدادات الثيم من التخزين الأساسي (DataStore) إلى التخزين المتزامن
+     * قراءةً متزامنةً لمرة واحدة عند البدء — لمنع وميض الثيم حتى للمستخدمين
+     * الذين ضبطوا الثيم قبل إضافة التخزين المتزامن.
+     */
+    fun syncThemeBootBlocking() {
+        runCatching {
+            kotlinx.coroutines.runBlocking {
+                val prefs = context.dataStore.data.first()
+                themeBoot.edit()
+                    .putInt("dark_mode", prefs[Keys.DARK_MODE] ?: 0)
+                    .putInt("palette", prefs[Keys.PALETTE] ?: 0)
+                    .putInt("font", prefs[Keys.FONT] ?: 0)
+                    .apply()
+            }
+        }
+    }
     fun bootBalance(): Double = themeBoot.getFloat("last_balance", 0f).toDouble()
     fun setBootBalance(v: Double) = themeBoot.edit().putFloat("last_balance", v.toFloat()).apply()
 
