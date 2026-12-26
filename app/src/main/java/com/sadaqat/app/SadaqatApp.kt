@@ -22,7 +22,10 @@ class SadaqatApp : Application() {
         settings = SettingsManager(this)
         backup = BackupManager(this, db)
 
-        // نسخ إعدادات الثيم للتخزين المتزامن قبل رسم أي واجهة (يمنع وميض الثيم)
+        // نسخ الإعدادات للتخزين المتزامن قبل رسم أي واجهة (يمنع الوميض)
         settings.syncThemeBootBlocking()
+        // ضبط نمط الأرقام والعملة فوراً من أول فريم
+        com.sadaqat.app.util.AppNumberStyle.useArabicDigits = settings.bootArabicDigits()
+        com.sadaqat.app.util.AppCurrency.symbol = settings.bootCurrency()
     }
 }

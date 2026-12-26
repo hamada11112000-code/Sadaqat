@@ -33,8 +33,8 @@ class AppViewModel(
     val darkMode = settings.darkMode.stateIn(viewModelScope, SharingStarted.Eagerly, settings.bootDarkMode())
     val palette = settings.palette.stateIn(viewModelScope, SharingStarted.Eagerly, settings.bootPalette())
     val font = settings.font.stateIn(viewModelScope, SharingStarted.Eagerly, settings.bootFont())
-    val currency = settings.currency.stateIn(viewModelScope, SharingStarted.Eagerly, "ج.م")
-    val arabicDigits = settings.arabicDigits.stateIn(viewModelScope, SharingStarted.Eagerly, true)
+    val currency = settings.currency.stateIn(viewModelScope, SharingStarted.Eagerly, settings.bootCurrency())
+    val arabicDigits = settings.arabicDigits.stateIn(viewModelScope, SharingStarted.Eagerly, settings.bootArabicDigits())
     val lockEnabled = settings.lockEnabled.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     fun setDarkMode(mode: Int) = viewModelScope.launch { settings.setDarkMode(mode) }

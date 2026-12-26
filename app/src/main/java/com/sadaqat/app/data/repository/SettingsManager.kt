@@ -26,13 +26,15 @@ class SettingsManager(private val context: Context) {
     fun bootDarkMode(): Int = themeBoot.getInt("dark_mode", 0)
     fun bootPalette(): Int = themeBoot.getInt("palette", 0)
     fun bootFont(): Int = themeBoot.getInt("font", 0)
+    fun bootArabicDigits(): Boolean = themeBoot.getBoolean("arabic_digits", true)
+    fun bootCurrency(): String = themeBoot.getString("currency", "ج.م") ?: "ج.م"
 
     /**
-     * ينسخ إعدادات الثيم من التخزين الأساسي (DataStore) إلى التخزين المتزامن
-     * قراءةً متزامنةً لمرة واحدة عند البدء — لمنع وميض الثيم حتى للمستخدمين
-     * الذين ضبطوا الثيم قبل إضافة التخزين المتزامن.
+     * ينسخ الإعدادات من التخزين الأساسي إلى المتزامن قراءةً متزامنةً **مرة واحدة فقط**
+     * (أول تشغيل بعد التحديث) لتفادي أي تأخير في بقية مرات التشغيل.
      */
     fun syncThemeBootBlocking() {
+        if (themeBoot.getBoolean("synced_v2", false)) return
         runCatching {
             kotlinx.coroutines.runBlocking {
                 val prefs = context.dataStore.data.first()
@@ -40,6 +42,9 @@ class SettingsManager(private val context: Context) {
                     .putInt("dark_mode", prefs[Keys.DARK_MODE] ?: 0)
                     .putInt("palette", prefs[Keys.PALETTE] ?: 0)
                     .putInt("font", prefs[Keys.FONT] ?: 0)
+                    .putBoolean("arabic_digits", prefs[Keys.ARABIC_DIGITS] ?: true)
+                    .putString("currency", prefs[Keys.CURRENCY] ?: "ج.م")
+                    .putBoolean("synced_v2", true)
                     .apply()
             }
         }
@@ -87,11 +92,15 @@ class SettingsManager(private val context: Context) {
         context.dataStore.edit { it[Keys.FONT] = index }
     }
 
-    suspend fun setCurrency(symbol: String) =
+    suspend fun setCurrency(symbol: String) {
+        themeBoot.edit().putString("currency", symbol).apply()
         context.dataStore.edit { it[Keys.CURRENCY] = symbol }
+    }
 
-    suspend fun setArabicDigits(enabled: Boolean) =
+    suspend fun setArabicDigits(enabled: Boolean) {
+        themeBoot.edit().putBoolean("arabic_digits", enabled).apply()
         context.dataStore.edit { it[Keys.ARABIC_DIGITS] = enabled }
+    }
 
     suspend fun setPeriodicDays(days: Int) =
         context.dataStore.edit { it[Keys.PERIODIC_DAYS] = days }
